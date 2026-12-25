@@ -43,7 +43,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #man{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;pointer-events:none}
 #man button{pointer-events:auto;min-width:92px;height:56px;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
 #rec{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);height:56px;padding:0 18px;background:var(--hot);color:#fff}
-#sw{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);height:56px;padding:0 16px;background:#ff8a1f;color:#21170f;white-space:nowrap}#sw:not([hidden])~#man{bottom:76px}#map:has(#sw:not([hidden])) #rec{bottom:76px}
+#sws{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:8px}#sws button{height:56px;padding:0 16px;background:#ff8a1f;color:#21170f;white-space:nowrap}#map:has(#sw:not([hidden])) #man{bottom:76px}#map:has(#sw:not([hidden])) #rec{bottom:76px}
 #pan{padding:8px 10px 10px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
 #jal,#fig{grid-column:1/-1}
 #jal{border-radius:8px;padding:8px 12px;background:var(--soft);font-weight:600;min-height:42px;display:flex;align-items:center}
@@ -64,7 +64,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <button class="ic" id="v3"><svg viewBox="0 0 28 28"><path d="M10 5h8l7 18H3zM14 5v18"/></svg><span id="v3t">Vue 3D</span></button>
 <button class="ic" id="nt"><svg viewBox="0 0 28 28"><path d="M22 17A10 10 0 1 1 11 6a8 8 0 0 0 11 11z"/></svg><span id="ntt">Nuit</span></button>
 <button class="ic" id="set"><svg viewBox="0 0 28 28"><path d="M4 8h12M22 8h2M4 20h2M12 20h12"/><circle cx="19" cy="8" r="3"/><circle cx="9" cy="20" r="3"/></svg>Réglages</button></div>
-<button id="rec" hidden>Recentrer</button><button id="sw" hidden></button>
+<button id="rec" hidden>Recentrer</button><div id="sws"><button id="bi" hidden></button><button id="sw" hidden></button></div>
 <div id="man"><button id="ml">◀ Gauche</button><button id="mr">Droite ▶</button></div></div>
 <div id="pan"><div id="jal" role="status"></div>
 <div id="fig"><div><span>Passage</span><b class="n" id="fp"></b></div><div><span>km/h</span><b class="n" id="fv"></b></div><div><span>Hectares</span><b class="n" id="fs"></b></div><button id="fx" aria-label="Changer l'indication affichée"><span id="fol">Doublé ⇄</span><b class="n" id="fo"></b></button></div>
@@ -144,12 +144,12 @@ const W=()=>S.w[S.tool];
 
 /* ---- géométrie ---- */
 /* s : distance à la ligne de référence, du côté où l'on travaille. u : avancement le long de cette ligne. */
-const GT=()=>J.g==='cu'&&J.cu?'cu':J.g==='hl'&&J.hl?'hl':'ab';
-const shv=()=>{const g=GT();return g==='ab'?J.shift:J[g].sh||0},setSh=x=>{const g=GT();if(g==='ab')J.shift=x;else J[g].sh=x};
-const edge=()=>{const g=GT();return g==='hl'?0:(g==='ab'?J.ab.edge:J.cu.edge)+before()};
+const GT=()=>J.g==='cu'&&J.cu?'cu':J.g==='hl'&&J.hl?'hl':J.g==='bi'&&biais()?'bi':'ab';
+const shv=()=>{const g=GT();return g==='ab'?J.shift:g==='bi'?J.bsh||0:J[g].sh||0},setSh=x=>{const g=GT();if(g==='ab')J.shift=x;else if(g==='bi')J.bsh=x;else J[g].sh=x};
+const edge=()=>{const g=GT();return g==='hl'||g==='bi'?0:(g==='ab'?J.ab.edge:J.cu.edge)+before()};
 /* si la parcelle déborde avant la ligne, on renumérote : le passage 1 reste au bord, les lignes et les jalons ne bougent pas */
 let BF={};
-function before(){const c=J.hl&&J.hl.c,g=GT();if(!c||g==='hl')return 0;const a=J.ab,P=S.je*S.w.semis,r=P/W(),st=Math.abs(r-Math.round(r))<.01?P:W(),l=g==='cu'?J.cu.p:[a.ax,a.ay,a.bx,a.by].join();
+function before(){const c=J.hl&&J.hl.c,g=GT();if(!c||g==='hl'||g==='bi'||g==='ab'&&biais())return 0;const a=J.ab,P=S.je*S.w.semis,r=P/W(),st=Math.abs(r-Math.round(r))<.01?P:W(),l=g==='cu'?J.cu.p:[a.ax,a.ay,a.bx,a.by].join();
  if(BF.c!==c||BF.l!==l||BF.st!==st||BF.sd!==S.side){let m=0;const e=g==='cu'?J.cu.edge:J.ab.edge;for(let i=0;i<c.length;i++){const a=c[i],b=c[(i+1)%c.length];for(let t=0;t<(g==='cu'?4:1);t++)m=Math.min(m,where([a[0]+(b[0]-a[0])*t/4,a[1]+(b[1]-a[1])*t/4],[0,1]).s)}BF={c,l,st,sd:S.side,v:Math.max(0,Math.ceil((-m-e-1)/st))*st}}
  return BF.v}
 function frame(){const a=J.ab;if(!a)return null;const l=Math.hypot(a.bx-a.ax,a.by-a.ay),dx=(a.bx-a.ax)/l,dy=(a.by-a.ay)/l;return{ax:a.ax,ay:a.ay,dx,dy,rx:dy*S.side,ry:-dx*S.side}}
@@ -161,7 +161,7 @@ const ringJal=()=>J.hl&&hlD()>=(S.jf-.01)*S.w.semis; /* le tour jalonné existe 
 const sj=k=>(k-.5)*S.w.semis-edge()+shv();
 const target=k=>{const p=wide()&&plan();return p?sj(p.j[Math.max(0,Math.min(k,p.j.length)-1)]):(k-.5)*W()-edge()+shv()};
 function nearest(s){const p=wide()&&plan();if(p){let b=1e18,n=1;p.j.forEach((k,i)=>{const d=Math.abs(sj(k)-s);if(d<b){b=d;n=i+1}});return n}
- return Math.min(GT()==='hl'?hlN():1e9,Math.max(1,Math.round((s-shv()+edge())/W()+.5)))}
+ return Math.min(GT()==='hl'?hlN():1e9,Math.max(GT()==='bi'?biK():1,Math.round((s-shv()+edge())/W()+.5)))}
 const at=(f,u,s)=>[f.ax+f.dx*u+f.rx*s,f.ay+f.dy*u+f.ry*s];
 const EXT=400,PC=new WeakMap();
 function mkPath(q,closed){let p=q.map(a=>[a[0],a[1]]);
@@ -171,7 +171,7 @@ function mkPath(q,closed){let p=q.map(a=>[a[0],a[1]]);
  return{p,closed,cum,len:cum[cum.length-1],ccw:ar>0,ar:Math.abs(ar)/2,cache:new Map()}}
 const pathOf=(o,q,c)=>{let r=PC.get(o);if(!r)PC.set(o,r=mkPath(q,c));return r};
 const hlPath=()=>J.hl?pathOf(J.hl,J.hl.c,true):null;
-const ref=()=>{const g=GT();return g==='cu'?pathOf(J.cu,J.cu.p,false):g==='hl'?hlPath():null};
+const ref=()=>{const g=GT();return g==='bi'?biais().r:g==='cu'?pathOf(J.cu,J.cu.p,false):g==='hl'?hlPath():null};
 const sgn=r=>r.closed?(r.ccw?-1:1):S.side;
 function proj(r,q){const p=r.p,n=p.length-1;let b=1e18,bi=0,bt=0;
  for(let i=0;i<n;i++){const ax=p[i][0],ay=p[i][1],x=p[i+1][0]-ax,y=p[i+1][1]-ay,l=x*x+y*y;if(!l)continue;let t=((q[0]-ax)*x+(q[1]-ay)*y)/l;t=t<0?0:t>1?1:t;const ex=q[0]-ax-x*t,ey=q[1]-ay-y*t,d=ex*ex+ey*ey;if(d<b){b=d;bi=i;bt=t}}
@@ -206,25 +206,45 @@ const isJal=k=>{if(GT()==='hl')return ringJal()&&k===S.jf;const p=plan();return 
 const nextJal=k=>{if(GT()==='hl')return ringJal()?S.jf:0;const p=plan();return p?p.j.find(j=>j>=k)||0:k<S.jf?S.jf:S.jf+Math.ceil((k-S.jf)/S.je)*S.je};
 /* Jalons de l'intérieur quand le tour de champ porte déjà le sien. Le pulvé couvre d'abord la bande du tour ;
    on garde les jalons réguliers utiles, puis on en ajoute là où il resterait une bande non couverte. */
-let PL={key:'',v:null};
+const RACC=150; /* surface (m²) à partir de laquelle un jalon de plus vaut le coup */
+let PL=new Map();
 function plan(){if(!J.hl||GT()==='hl'||!ringJal()||!(J.ab||J.cu))return null;
- const w=S.w.semis,p=pulv(),a=J.ab,key=[GT(),J.g==='cu'?J.cu.p.length+':'+J.cu.p[0]:[a.ax,a.ay,a.bx,a.by],edge(),shv(),S.side,w,S.jf,S.je,hlD(),J.hl.c.length,J.hl.c[0]].join();
- if(PL.key===key)return PL.v;
+ const w=S.w.semis,p=pulv(),a=J.ab,key=[GT(),J.g==='cu'?J.cu.p.length+':'+J.cu.p[0]:[a.ax,a.ay,a.bx,a.by],J.shift,edge(),shv(),S.side,w,S.jf,S.je,hlD(),J.hl.c.length,J.hl.c[0]].join();
+ if(PL.has(key))return PL.get(key);if(PL.size>7)PL.clear();const bz=GT()==='cu'?null:biais(),sg=GT()==='bi'?-1:1;
  const hp=hlPath(),d=hlD(),xs=J.hl.c.map(q=>q[0]),ys=J.hl.c.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),st=Math.max(1.5,Math.sqrt((x1-x0)*(y1-y0)/60000)),B=3;
  const need=[],wk=new Map();
- for(let x=x0;x<=x1;x+=st)for(let y=y0;y<=y1;y+=st){const e=proj(hp,[x,y]).s;if(e<Math.min(d,p))continue;const z=where([x,y],[0,1]),u=Math.round(z.u/B),k=Math.round((z.s-shv()+edge())/w+.5);
+ for(let x=x0;x<=x1;x+=st)for(let y=y0;y<=y1;y+=st){const e=proj(hp,[x,y]).s;if(e<Math.min(d,p))continue;if(bz&&(sA([x,y])-bz.s0)*sg<0)continue;const z=where([x,y],[0,1]),u=Math.round(z.u/B),k=Math.round((z.s-shv()+edge())/w+.5);
   if(k<1)continue;if(e>=d&&Math.abs(z.s-sj(k))<=st*.55){let m=wk.get(k);if(!m)wk.set(k,m=new Set());for(let i=-4;i<=4;i++)m.add(u+i)}if(e>=p+.2)need.push([z.s,u])}
  const cov1=(k,q)=>Math.abs(q[0]-sj(k))<=p/2+.15&&wk.get(k).has(q[1]),ks=[...wk.keys()].sort((a,b)=>a-b);
  const j=ks.filter(k=>base(k)&&need.some(q=>cov1(k,q)));let left=need.filter(q=>!j.some(k=>cov1(k,q)));const ex=[],a2=st*st;
- while(ex.length<12&&left.length*a2>=30){let b=0,bk=0;for(const k of ks){if(j.includes(k)||ex.includes(k))continue;let n=0;for(const q of left)if(cov1(k,q))n++;if(n>b){b=n;bk=k}}
-  if(b*a2<30)break;ex.push(bk);left=left.filter(q=>!cov1(bk,q))}
+ while(ex.length<12&&left.length*a2>=RACC){let b=0,bk=0;for(const k of ks){if(j.includes(k)||ex.includes(k))continue;let n=0;for(const q of left)if(cov1(k,q))n++;if(n>b){b=n;bk=k}}
+  if(b*a2<RACC)break;ex.push(bk);left=left.filter(q=>!cov1(bk,q))}
  let all=j.concat(ex);
  /* un jalon devenu inutile à côté d'un raccord est retiré */
  if(ex.length)for(const k of j){if(!ex.some(x=>Math.abs(x-k)<=2))continue;const o=all.filter(x=>x!==k);if(need.filter(q=>!o.some(x=>cov1(x,q))).length*a2<30)all=o}
- all.sort((a,b)=>a-b);PL={key,v:all.length?{j:all,set:new Set(all),ex:new Set(ex),k0:ks[0],k1:ks[ks.length-1],left:left.length*a2}:null};return PL.v}
+ all.sort((a,b)=>a-b);const v=all.length?{j:all,set:new Set(all),ex:new Set(ex),k0:ks[0],k1:ks[ks.length-1],left:left.length*a2}:null;PL.set(key,v);return v}
 const tool=()=>[pos[0]-hd[0]*S.rear,pos[1]-hd[1]*S.rear];
 /* distance de l'outil à la limite intérieure de la tournière (positif = intérieur) */
 const inner=q=>proj(hlPath(),q).s-hlD();
+/* Bord en biais. La ligne A-B suit la partie droite du bord ; quand le champ déborde derrière elle, ce coin (le biais)
+   se travaille parallèle à son propre bord, jusqu'à la limite s0 où les passages droits reprennent. */
+let BI={};
+const sA=q=>{const f=frame();return(q[0]-f.ax)*f.rx+(q[1]-f.ay)*f.ry};
+const biK=()=>Math.floor(hlD()/W()+.01)+1;
+function biais(){const h=J.hl,a=J.ab;if(!h||!a)return null;const l=[a.ax,a.ay,a.bx,a.by,a.edge,J.shift,S.side,hlD()].join();if(BI.c===h.c&&BI.l===l)return BI.v;
+ BI={c:h.c,l,v:null};const f=frame(),e=a.edge-(J.shift||0),s0=hlD()-e,hp=hlPath(),c=thin(hp.p,1).slice(0,-1),n=c.length;if(n<3)return null;
+ const S1=c.map(sA),U=c.map(q=>(q[0]-f.ax)*f.dx+(q[1]-f.ay)*f.dy);
+ /* bords du côté de la ligne, à moins de 50° d'elle ; un petit pan coupé ne les sépare pas */
+ const ok=c.map((q,i)=>{const j=(i+1)%n,du=U[j]-U[i],ds=S1[j]-S1[i],L=Math.hypot(du,ds);if(L<6)return Math.min(S1[i],S1[j])<3-e?2:0;const m=[(c[i][0]+c[j][0])/2+f.rx*.5,(c[i][1]+c[j][1])/2+f.ry*.5];return Math.abs(du)/L>.64&&Math.max(S1[i],S1[j])<3-e&&inside(m,h.c)?1:0});
+ let flat=0;for(let i=0;i<n;i++){const j=(i+1)%n;if(Math.abs(S1[i]+e)<2.5&&Math.abs(S1[j]+e)<2.5)flat+=Math.abs(U[j]-U[i])}
+ if(flat<40)return null;
+ let best=null,bm=-e-5;for(let i=0;i<n;i++){if(!ok[i]||ok[(i+n-1)%n])continue;let j=i;const r=[c[i]];while(ok[j%n]&&j<i+n){j++;r.push(c[j%n])}while(r.length>2&&ok[(j-1+n)%n]===2){r.pop();j--}while(r.length>2&&ok[i]===2&&Math.hypot(r[1][0]-r[0][0],r[1][1]-r[0][1])<6)r.shift();
+  const m=Math.min(...r.map(sA));if(m<bm){bm=m;best=r}}
+ if(!best)return null;const u=q=>(q[0]-f.ax)*f.dx+(q[1]-f.ay)*f.dy;if(u(best[0])>u(best[best.length-1]))best.reverse();
+ const r=mkPath(best,false),xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);let ar=0,dep=0;for(let x=Math.min(...xs);x<Math.max(...xs);x+=2)for(let y=Math.min(...ys);y<Math.max(...ys);y+=2){const q=[x,y];if(sA(q)<s0&&proj(hp,q).s>=hlD()){ar+=4;dep=Math.max(dep,proj(r,q).s)}}
+ if(ar<400||dep-hlD()<6)return null;return BI.v={r,s0,dep,ar}}
+/* distance à la limite de la zone en cours (positif = dans la zone) */
+const lim=q=>{const i=inner(q),g=GT(),b=(g==='ab'||g==='bi')&&biais();if(!b)return i;const z=sA(q)-b.s0;return Math.min(i,g==='bi'?-z:z)};
 /* simplification d'un tracé (Douglas-Peucker) */
 function thin(p,e){if(p.length<3)return p;let m=0,j=0;const a=p[0],b=p[p.length-1],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);
  for(let i=1;i<p.length-1;i++){const d=l>.01?Math.abs((p[i][0]-a[0])*y-(p[i][1]-a[1])*x)/l:Math.hypot(p[i][0]-a[0],p[i][1]-a[1]);if(d>m){m=d;j=i}}
@@ -244,7 +264,7 @@ function rcStop(){const r=rc,len=rcLen();
  if(r.t==='cu'){if(len<20){if(sure(r,'Courbe trop courte (moins de 20 m) : appuie encore pour annuler')){rc=null;say('Courbe annulée')}return}rc=null;J.cu={p:thin(soft(r.p),.03),edge:W()/2,sh:0};J.g='cu';say('✓ Courbe enregistrée')}
  else{const c=r.p.length>7?thin(r.p.concat([r.p[0]]),.05):null,z=c&&mkPath(c,true);if(!c||z.ar<300){if(sure(r,'Tour trop court : appuie encore pour annuler')){rc=null;say('Tour annulé')}return}
   if(rcGap()>30&&!sure(r,`Départ encore à ${fr(rcGap())} m : appuie encore pour fermer en ligne droite`))return;rc=null;
-  J.hl={c,d:defN()*W(),sh:0,r:true};if(S.hf==='debut')J.g='hl';else if(J.g==='hl')J.g='ab';keepContour(c,z.ar/1e4);say(`✓ Contour enregistré : ${fr(z.ar/1e4,2)} ha`)}
+  J.hl={c,d:defN()*W(),sh:0,r:true};if(S.hf==='debut')J.g='hl';else{if(J.g==='hl')J.g='ab';if(J.g==='ab'&&biais())J.g='bi'}keepContour(c,z.ar/1e4);say(`✓ Contour enregistré : ${fr(z.ar/1e4,2)} ha`)}
  lock=0;save();fill()}
 function keepContour(c,ha){if(!J.o||S.mode!=='gps')return; /* un essai au simulateur ne touche pas aux vraies parcelles */
  const k=111320*Math.cos(J.o[0]*Math.PI/180),g=c.map(q=>[+(J.o[1]+q[0]/k).toFixed(8),+(J.o[0]+q[1]/111320).toFixed(8)]);
@@ -269,7 +289,7 @@ function regrid(c=cov()){run=[];grid=new Set();gross=0;for(let i=1;i<c.length;i+
 function paint(k){const c=cov(),l=c[c.length-1];
  if(!work||!pos){if(l)c.push(null);return}
  const x=pos[0]-hd[0]*S.rear,y=pos[1]-hd[1]*S.rear,h=W()/2,r=n=>Math.round(n*100)/100;
- const p=[r(x-hd[1]*h),r(y+hd[0]*h),r(x+hd[1]*h),r(y-hd[0]*h),jalOn()&&k&&isJal(k)&&(GT()==='hl'||!J.hl||inner(tool())>=-.5)?1:0];
+ const p=[r(x-hd[1]*h),r(y+hd[0]*h),r(x+hd[1]*h),r(y-hd[0]*h),jalOn()&&k&&isJal(k)&&(GT()==='hl'||!J.hl||lim(tool())>=-.5)?1:0];
  const m=meta();m.d=m.d||Date.now();if(!m.n){const q=here();if(q)m.n=q.n}
  if(l){const d=Math.hypot((l[0]+l[2]-p[0]-p[2])/2,(l[1]+l[3]-p[1]-p[3])/2);if(d<1)return;
   if(d>25)c.push(null);else{quad(l,p);m.sec+=d/Math.max(v,.3);
@@ -280,12 +300,12 @@ function near(q,a,b,i){const x=b[i]-a[i],y=b[i+1]-a[i+1],n=Math.hypot(x,y);retur
 
 /* ---- simulateur ---- */
 let sim={k:1,u:0,t:-1,auto:true,steer:0,end:false};
-const rows=()=>{if(GT()==='hl')return hlN();const p=plan();return p?wide()?p.j.length:S.tool==='semis'?p.k1:Math.max(1,Math.floor(FW/W())):Math.max(1,Math.floor(FW/W()))};
+const rows=()=>{if(GT()==='hl')return hlN();const p=plan();if(GT()==='bi'&&!(p&&wide()))return Math.max(1,Math.ceil((biais().dep-.5)/W()));return p?wide()?p.j.length:S.tool==='semis'?p.k1:Math.max(1,Math.floor(FW/W())):Math.max(1,Math.floor(FW/W()))};
 /* tours à la fin : on part de l'intérieur vers le bord */
 const down=()=>GT()==='hl'&&S.hf!=='debut';
-const first=()=>{if(GT()==='hl')return down()?hlN():1;const p=GT()!=='hl'&&S.tool==='semis'&&plan();return p?p.k0:1};
+const first=()=>{if(GT()==='hl')return down()?hlN():1;if(GT()==='bi')return wide()&&plan()?1:biK();const p=S.tool==='semis'&&plan();return p?p.k0:1};
 /* un outil étroit travaille tant qu'un de ses bouts est encore à l'intérieur : pas de triangle oublié au ras de la fourrière */
-const inA=(q,h)=>(W()>6?[0]:[-W()/2,0,W()/2]).some(e=>inner([q[0]+h[1]*e,q[1]-h[0]*e])>=0);
+const inA=(q,h)=>(W()>6?[0]:[-W()*.45,0,W()*.45]).some(e=>lim([q[0]+h[1]*e,q[1]-h[0]*e])>=0);
 const okWork=()=>{const q=tool();return(!SP||inside(q,SP))&&(!J.hl||GT()==='hl'||inA(q,hd))};
 const lined=()=>ref()||J.hl&&SP&&J.ab;
 const cumOf=p=>{const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return c};
@@ -416,21 +436,24 @@ function draw(g){const r=cv.getBoundingClientRect(),q=Math.min(2,devicePixelRati
  /* tournière */
  if(J.hl){const l=off(hlPath(),hlD());cx.strokeStyle='#ff8a1f';cx.lineWidth=3;cx.setLineDash([12,9]);for(const p of l)line(p);cx.setLineDash([])}
  if(J.hl&&ringJal()&&(S.tool==='semis'||wide())&&(GT()!=='hl'||W()*sc<8)){cx.strokeStyle='#ffd400';cx.lineWidth=3;for(const l of off(hlPath(),(S.jf-.5)*S.w.semis))line(l)}
+ /* limite entre le biais et les passages droits */
+ const half=()=>{const b=biais(),g=GT();if(!b||g!=='ab'&&g!=='bi')return;const f=frame(),z=g==='bi'?b.s0-900:b.s0+900;cx.beginPath();face([at(f,-900,b.s0),at(f,900,b.s0),at(f,900,z),at(f,-900,z)]);cx.clip()};
+ if(biais()&&lineIn()==='ab'){const b=biais(),f=frame();cx.save();cx.beginPath();for(const l of off(hlPath(),hlD()))face(l);cx.clip();cx.strokeStyle='#ff8a1f';cx.lineWidth=3;cx.setLineDash([12,9]);line([at(f,-900,b.s0),at(f,900,b.s0)]);cx.restore()}
  /* contours */
  const me=here(),edgeL=(p,cl,a)=>{cx.strokeStyle='#14100c';cx.lineWidth=a?7:5;line(p,cl);cx.strokeStyle='#fff';cx.lineWidth=a?4:2;line(p,cl)};
  for(const p of plots())if(!(J.hl&&J.hl.n0===p.n))edgeL(p.c,true,p===me);
  if(J.hl)edgeL(J.hl.c,true,true);
  /* jalons de l'intérieur : visibles aussi de loin et pendant les tours de champ */
- if(J.hl&&ringJal()&&(S.tool==='semis'||wide())&&(GT()==='hl'||W()*sc<8)&&(J.ab||J.cu)){const g0=J.g;if(GT()==='hl')J.g=lineIn();
-  const m=plan(),rf=ref(),f=rf?null:frame();if(m){cx.save();cx.beginPath();for(const l of off(hlPath(),hlD()))face(l);cx.clip();cx.strokeStyle='#ffd400';cx.lineWidth=W()*sc<8?2:3;const u=where(cp,ch).u;
-   for(const k of m.j)for(const l of rf?off(rf,sj(k)):[[at(f,u-R*1.5,sj(k)),at(f,u+R*1.5,sj(k))]])line(l);cx.restore()}J.g=g0}
+ if(J.hl&&ringJal()&&(S.tool==='semis'||wide())&&(GT()==='hl'||W()*sc<8||biais())&&(J.ab||J.cu)){const g0=J.g,G=GT();for(const mo of J.g==="cu"||lineIn()==='cu'&&G==='hl'?['cu']:biais()?['bi','ab']:['ab']){if(mo===G&&W()*sc>=8)continue;J.g=mo;
+  const m=plan(),rf=ref(),f=rf?null:frame();if(m){cx.save();cx.beginPath();for(const l of off(hlPath(),hlD()))face(l);cx.clip();half();cx.strokeStyle='#ffd400';cx.lineWidth=W()*sc<8?2:3;const u=where(cp,ch).u;
+   for(const k of m.j)for(const l of rf?off(rf,sj(k)):[[at(f,u-R*1.5,sj(k)),at(f,u+R*1.5,sj(k))]])line(l);cx.restore()}}J.g=g0}
  /* passages */
  if(g){const rf=ref(),f=rf?null:frame(),cc=where(cp,ch),n=W()*sc<8?-1:Math.min(d3?26:rf?70:400,Math.ceil(R/W())+1),ck=nearest(cc.s),ks=[g.k],cs=cc.c<0?-1:1,pn=plan(),mx=GT()==='hl'?hlN():pn&&wide()?pn.j.length:1e9;let bud=5;
   for(let j=0;j<=n;j++)for(const k of j?[ck-j,ck+j]:[ck])if(k>=1&&k<=mx&&k!==g.k)ks.push(k);
   const lab=[],todo=rf?ks.filter(k=>k===g.k||rf.cache.has(target(k).toFixed(3)+sgn(rf))||bud-->0):ks;
   for(const k of todo.reverse()){const s=target(k),jl=jalOn()&&isJal(k),cur=k===g.k;let ls;
    if(rf){ls=off(rf,s)}else ls=[[at(f,cc.u-R*1.5,s),at(f,cc.u+R*1.5,s)]];
-   cx.strokeStyle=cur?col('--hot'):jl?'#ffd400':col('--line');cx.lineWidth=cur?lw(.22,4):jl?3:1.3;if(pn&&!cur){cx.save();cx.beginPath();for(const l of off(hlPath(),hlD()))face(l);cx.clip();for(const l of ls)line(l);cx.restore()}else for(const l of ls)line(l);
+   cx.strokeStyle=cur?col('--hot'):jl?'#ffd400':col('--line');cx.lineWidth=cur?lw(.22,4):jl?3:1.3;if(pn&&!cur){cx.save();cx.beginPath();for(const l of off(hlPath(),hlD()))face(l);cx.clip();half();for(const l of ls)line(l);cx.restore()}else for(const l of ls)line(l);
    if(!rf&&W()*sc>30)lab.push([k,cur,jl,at(f,cc.u+cs*(d3?D*.55:oy*.8/sc),s)])}
   for(const[k,cur,jl,a]of lab){const p=P(...a);if(p[0]>74&&p[0]<w-90&&p[1]>54){const tx=String(k);cx.font='700 18px "Barlow Condensed",sans-serif';cx.textAlign='center';const tw=cx.measureText(tx).width+12;if(lab.length>14&&!cur&&!jl)continue;cx.fillStyle=cur?col('--hot'):jl?'#ffd400':'#14100c';cx.fillRect(p[0]-tw/2,p[1]-13,tw,24);cx.fillStyle=jl&&!cur?'#14100c':'#fff';cx.fillText(tx,p[0],p[1]+5)}}
  }
@@ -454,22 +477,22 @@ function draw(g){const r=cv.getBoundingClientRect(),q=Math.min(2,devicePixelRati
 let near1=false,wasIn=null,wasDup=false,cnt='db';
 /* part de la largeur déjà travaillée, juste devant l'outil */
 function dup(){if(!pos||!work)return 0;const t=tool();let n=0;for(let i=-3;i<=3;i++){const x=t[0]+hd[0]*2.5+hd[1]*i/3.6*W()/2,y=t[1]+hd[1]*2.5-hd[0]*i/3.6*W()/2;if(grid.has((Math.floor(x/C)+5e5)*1e6+Math.floor(y/C)+5e5))n++}return n/7}
-function ui(g){const gps=S.mode==='gps',lost=gps&&Date.now()-fixT>4000,sem=jalOn(),set=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t},hl=GT()==='hl';
+function ui(g){const gps=S.mode==='gps',lost=gps&&Date.now()-fixT>4000,sem=jalOn(),set=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t},hl=GT()==='hl',bi=GT()==='bi',bz=J.g!=='cu'&&lineIn()==='ab'&&biais();
  let D='–',H='',n=0,way=0;const live=pos&&!lost;
  if(gps&&!live)H=pos?'Signal GPS perdu : ne te fie plus à la barre':'Recherche du GPS…';
  else if(rc)H=rc.t==='cu'?'Roule le long de la courbe à suivre':'Fais le tour en longeant le bord';
  else if(!g)H=J.a?'Roule tout droit jusqu’au bout, puis Point B':'Place-toi au centre du 1er passage, puis Point A';
  else{const a=Math.abs(g.err)*100;D=a<100?Math.round(a)+' cm':fr(a/100,1)+' m';const b=Math.abs(g.pr)*100;n=a<S.led&&b<S.led*1.5?0:Math.min(7,Math.round(b/S.led));way=n?Math.sign(g.pr):0;
   H=!n?(a>S.led*1.5?'Garde ce cap, tu reviens sur la ligne':'Dans la ligne'):way>0?'Corrige à gauche':'Corrige à droite';
-  if(sim.end&&!gps){D='Terminé';H=J.hl&&hl===(S.hf==='debut')?(hl?'Tours finis : appuie sur « Faire l’intérieur »':'Intérieur fini : appuie sur « Faire les tours »'):'Parcelle de test finie';n=way=0}}
+  if(sim.end&&!gps){D='Terminé';H=bi?'Biais fini : appuie sur « Reprendre droit »':J.hl&&hl===(S.hf==='debut')?(hl?bz?'Tours finis : appuie sur « Faire le biais »':'Tours finis : appuie sur « Faire l’intérieur »':'Intérieur fini : appuie sur « Faire les tours »'):'Parcelle de test finie';n=way=0}}
  set('dev',D);set('hint',H);const ok=D!=='–';
  leds.forEach((l,i)=>{const d=i-7,on=ok&&(d===0||(way>0?d<0:way<0&&d>0)&&Math.abs(d)<=n);l.className=on?d===0?(n?'a':'g'):Math.abs(d)<3?'a':'r':''});
  $('al').setAttribute('class',way>0?n>2?'on f':'on':'');$('ar').setAttribute('class',way<0?n>2?'on f':'on':'');
- const pl=g&&!hl?plan():null,k=g&&g.k,j=sem&&k&&isJal(k)&&(!pl||inner(tool())>=-1);let t='',cl='';
+ const pl=g&&!hl?plan():null,k=g&&g.k,j=sem&&k&&isJal(k)&&(!pl||lim(tool())>=-1);let t='',cl='';
  if(rc&&live){const len=rcLen(),gp=rcGap();if(rc.t==='ct'&&len>80&&gp<6){t='Tu es revenu au départ : ferme le tour';cl='on';if(lastGap>=6)beep(2)}else t=(rc.t==='cu'?'Courbe : ':'Tour : ')+fr(len)+' m enregistrés';lastGap=len>80?gp:1e9}
- if(!t&&J.hl&&!hl&&live&&g){const s=inner(tool()),inn=s>=0,h=[tool()[0]+hd[0]*3,tool()[1]+hd[1]*3],vs=inner(h)-s,dist=Math.abs(s),ap=vs*(inn?-1:1)>1&&dist<Math.max(8,v*5);
+ if(!t&&J.hl&&!hl&&live&&g){const s=lim(tool()),inn=s>=0,bd=bz&&inner(tool())>s+.01,h=[tool()[0]+hd[0]*3,tool()[1]+hd[1]*3],vs=lim(h)-s,dist=Math.abs(s),ap=vs*(inn?-1:1)>1&&dist<Math.max(8,v*5);
   if(wasIn!==null&&wasIn!==inn)beep(3);wasIn=inn;
-  if(ap){t=(inn?'Tournière dans ':'Début de passage dans ')+Math.round(dist)+' m : '+(inn?'prépare-toi à lever':'prépare-toi à baisser');cl='al'}else if(!inn){t='Dans la tournière';}}else if(!J.hl||hl)wasIn=null;
+  if(ap){t=(inn?bd?bi?'Fin du biais dans ':'Limite du biais dans ':'Tournière dans ':'Début de passage dans ')+Math.round(dist)+' m : '+(inn?'prépare-toi à lever':'prépare-toi à baisser');cl='al'}else if(!inn){t=bd&&inner(tool())>=0?bi?'Hors du biais':'Dans le biais':'Dans la tournière'}}else if(!J.hl||hl)wasIn=null;
  const dp=dup()>=(pl&&wide()?.95:.55);if(dp&&!wasDup)beep(2);wasDup=dp;if(dp&&!(rc&&cl)&&!rc){t='Déjà fait ici';cl='al'}
  if(Date.now()<noteT){t=note;cl=''}
  if(!t||(j&&cl!=='al'&&!rc&&Date.now()>=noteT)){if(!g)t=t||'Ligne de guidage à créer';else if(hl&&!sem)t=t||(wide()&&ringJal()?'Suis le jalon du tour de champ':`Tournière : tour ${k} sur ${hlN()}`);else if(sem){const nj=nextJal(k),wd=hl?'tour':'passage';if(j){t=`Jalonner : ${wd} ${k}`+(hl?` sur ${hlN()}`:pl&&pl.ex.has(k)?', raccord':'');cl='on'}else t=t||(hl?`Tour ${k} sur ${hlN()}`+(nj?` · jalon au tour ${nj}`:' · trop peu de tours pour jalonner'):nj?`Prochain jalon : passage ${nj}, dans ${nj-k}`:'Plus de jalon à faire de ce côté')}
@@ -480,7 +503,7 @@ function ui(g){const gps=S.mode==='gps',lost=gps&&Date.now()-fixT>4000,sem=jalOn
  set('fp',k?String(k):'–');set('fv',fr(v*3.6,1));set('fs',fr(net/1e4,2));
  if(cnt==='db'){set('fol','Doublé ⇄');set('fo',net>50?fr(Math.max(0,gross-net)/net*100,0)+' %':'–')}else{const s=J.hl?hlPath().ar/1e4:me&&me.s;set('fol','Reste ha ⇄');set('fo',s?fr(Math.max(0,s-net/1e4),2):'–')}
  set('src',(full?"Mémoire pleine : enregistre le chantier et fais une sauvegarde":gps?(msg||(acc==null?'GPS réel':`GPS ± ${fr(acc,acc<1?2:0)} m${acc>.5?' : test seulement':''}`)):'Simulateur · '+T[S.tool].toLowerCase()+' '+fr(W(),W()%1?2:0)+' m')+(me?' · '+me.n+(me.s?' ('+fr(me.s,2)+' ha)':''):''));
- $('man').hidden=gps;$('rec').hidden=!cam;$('sw').hidden=!J.hl||!!rc||!!J.a||!(J.ab||J.cu);set('sw',hl?'Faire l’intérieur':'Faire les tours');
+ $('man').hidden=gps;$('rec').hidden=!cam;$('sw').hidden=!J.hl||!!rc||!!J.a||!(J.ab||J.cu);set('sw',hl?'Faire l’intérieur':'Faire les tours');$('bi').hidden=$('sw').hidden||!bz;set('bi',bi?'Reprendre droit':'Faire le biais');
  set('b1',rc?(rc.t==='cu'?'Fin de courbe':'Fermer le tour'):J.a?'Point B':gps?(g?'Recaler ici':'Point A'):sim.end?'Recommencer':sim.auto?'Je conduis':'Pilote auto');
  set('work',work?'Outil en travail':'Outil levé');$('work').className=work?'on':'';$('work').setAttribute('aria-pressed',work)}
 
@@ -499,7 +522,7 @@ $('nl').onclick=()=>nudge(-.05);$('nr').onclick=()=>nudge(.05);
 $('b1').onclick=()=>{if(rc)return rcStop();
  if(pos&&(J.a||!guide())){if(!J.a){J.a=[...pos];save();return}
   if(Math.hypot(pos[0]-J.a[0],pos[1]-J.a[1])<20){say('Point B trop proche : roule au moins 20 m');return}
-  J.ab={ax:J.a[0],ay:J.a[1],bx:pos[0],by:pos[1],edge:W()/2};J.a=null;J.shift=0;J.g='ab';lock=0;save();return}
+  J.ab={ax:J.a[0],ay:J.a[1],bx:pos[0],by:pos[1],edge:W()/2};J.a=null;J.shift=J.bsh=0;J.g='ab';lock=0;save();return}
  if(S.mode==='sim'){if(sim.end)simStart(0);else if(sim.auto)sim.auto=false;else toAuto();return}
  recal()};
 $('work').onclick=()=>{if(S.mode==='sim'&&sim.auto)sim.auto=false;work=!work;const g=guide();paint(g&&g.k)};
@@ -534,7 +557,7 @@ $('shift').onclick=recal;$('unshift').onclick=()=>{setSh(0);save();fill()};
 twice($('clr'),()=>{J.cov[S.tool]=[];if(J.m)delete J.m[S.tool];regrid();save()});
 /* ---- choix de la ligne ---- */
 let tab='ab';
-function fillG(){const g=GT(),has={ab:!!J.ab,cu:!!J.cu,hl:!!J.hl};for(const[i,t]of[['gAb','ab'],['gCu','cu'],['gHl','hl']])$(i).setAttribute('aria-pressed',g===t&&has[t]);
+function fillG(){const g=GT()==='bi'?'ab':GT(),has={ab:!!J.ab,cu:!!J.cu,hl:!!J.hl};for(const[i,t]of[['gAb','ab'],['gCu','cu'],['gHl','hl']])$(i).setAttribute('aria-pressed',g===t&&has[t]);
  $('sAb').hidden=tab!=='ab';$('sCu').hidden=tab!=='cu';$('sHl').hidden=tab!=='hl';$('excu').hidden=S.mode!=='sim';$('nohl').hidden=!J.hl;
  const c=contour();$('usect').hidden=!c;$('usect').textContent=c?'Utiliser le contour : '+c.n:'';
  $('hm').textContent=J.hl?`Contour en place${J.hl.n0?' : '+J.hl.n0:''}, ${fr(hlPath().ar/1e4,2)} ha, ${J.hl.r?'relevé au champ':'tiré de la PAC, à 1 ou 2 m près'}.`:c&&!c.r?'Le contour PAC est précis à 1 ou 2 m. Pour travailler au bord, fais plutôt le tour une fois.':'Fais une fois le tour, outil au ras du bord : l’appli garde le contour et calcule les tours.';$('hm').textContent+=jalTxt()}
@@ -543,12 +566,12 @@ const lineIn=()=>J.g0==='cu'&&J.cu?'cu':J.ab?'ab':J.cu?'cu':'ab';
 function setGuide(t){J.g=t;if(t!=='hl')J.g0=t;lock=0;wasIn=null;J.a=null;cam=null;if(S.mode==='sim')simGo(0);save();fill()}
 const pick=t=>{tab=t;const ok={ab:J.ab,cu:J.cu,hl:J.hl}[t];if(ok){setGuide(t);$('gm').textContent='✓ Tu suis maintenant : '+{ab:'la ligne droite',cu:'la courbe',hl:'les tours de champ'}[t]}else{fillG();$('gm').textContent={ab:'Pas encore de ligne droite.',cu:'Pas encore de courbe.',hl:'Pas encore de tour de champ.'}[t]}};
 $('gAb').onclick=()=>pick('ab');$('gCu').onclick=()=>pick('cu');$('gHl').onclick=()=>pick('hl');
-$('sw').onclick=()=>setGuide(GT()==='hl'?lineIn():'hl');
-$('gl').onclick=()=>{tab=GT();$('gm').textContent='';fill();const m=here();if(m&&S.mode==='gps'&&!$('pn').value)$('pn').value=m.n;$('dl').showModal()};
+$('sw').onclick=()=>setGuide(GT()==='hl'?lineIn():'hl');$('bi').onclick=()=>setGuide(GT()==='bi'?'ab':'bi');
+$('gl').onclick=()=>{tab=GT()==='bi'?'ab':GT();$('gm').textContent='';fill();const m=here();if(m&&S.mode==='gps'&&!$('pn').value)$('pn').value=m.n;$('dl').showModal()};
 const manual=()=>{if(S.mode==='sim'){sim.auto=false;sim.end=false}};
-$('newab').onclick=()=>{J.ab=J.a=null;J.shift=0;J.g=J.g0='ab';lock=0;manual();save();$('dl').close()};
+$('newab').onclick=()=>{J.ab=J.a=null;J.shift=J.bsh=0;J.g=J.g0='ab';lock=0;manual();save();$('dl').close()};
 $('newcu').onclick=()=>{rcStart('cu');manual();$('dl').close()};$('newct').onclick=()=>{rcStart('ct');manual();$('dl').close()};
-$('usect').onclick=()=>{const p=contour();if(!p)return;J.hl={c:p.c.map(q=>[...q]),d:defN()*W(),sh:0,r:!!p.r,n0:p.n};if(S.hf==='debut'){setGuide('hl');$('gm').textContent='✓ Tu suis maintenant : les tours de champ'}else{setGuide(J.g==='hl'?lineIn():J.g||'ab');$('gm').textContent=J.ab||J.cu?'✓ Contour en place. Fais l’intérieur, puis appuie sur « Faire les tours ».':'✓ Contour en place. Crée maintenant ta ligne droite ou ta courbe.'}};
+$('usect').onclick=()=>{const p=contour();if(!p)return;J.hl={c:p.c.map(q=>[...q]),d:defN()*W(),sh:0,r:!!p.r,n0:p.n};if(S.hf==='debut'){setGuide('hl');$('gm').textContent='✓ Tu suis maintenant : les tours de champ'}else{setGuide(J.g==='hl'?lineIn():J.g||'ab');if(GT()==='ab'&&biais())setGuide('bi');$('gm').textContent=GT()==='bi'?'✓ Contour en place. Commence par le coin en biais, puis « Reprendre droit », puis « Faire les tours ».':J.ab||J.cu?'✓ Contour en place. Fais l’intérieur, puis appuie sur « Faire les tours ».':'✓ Contour en place. Crée maintenant ta ligne droite ou ta courbe.'}};
 $('nohl').onclick=()=>{J.hl=null;setGuide(J.g==='hl'?lineIn():J.g)};
 $('excu').onclick=()=>{const f=frame()||(J.ab=simJob().ab,frame()),p=[];for(let i=0;i<=40;i++)p.push(at(f,L*i/40,10+7*Math.sin(i/40*Math.PI*1.5)));J.cu={p,edge:W()/2,sh:0};setGuide('cu');$('dl').close()};
 twice($('clr'),()=>{J.cov[S.tool]=[];if(J.m)delete J.m[S.tool];regrid();save();fillJ()});
