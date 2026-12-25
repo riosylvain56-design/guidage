@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Contrôle d'épandage</title>
+<meta name="claude:search" content="Outil en français pour contrôler le réglage d'un distributeur d'engrais. Vue de dessus du tracteur avec le rayon d'épandage, comptage des grains sur photos de tapis, écart moyen et correction de largeur à essayer. Autres noms : test de bacs, compteur de grains, contrôle de répartition d'engrais.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4cb0b">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191b17);--ink:light-dark(#1d1f1a,#f1f0e8);--soft:light-dark(#55584f,#b3b5a9);--line:light-dark(#cfcfc5,#444940);--zone:light-dark(#f4f3ea,#23261f);--act:light-dark(#1d1f1a,#f4cb0b);--on:light-dark(#fff,#1d1f1a);--bad:light-dark(#b3260e,#ff8a70);--ok:light-dark(#1c6b35,#7fd695)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+header{background:#f4cb0b;color:#1d1f1a;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:23px;line-height:1.1;margin:0;font-weight:800}
+h2{font-size:21px;line-height:1.15;margin:0 0 8px;font-weight:750}
+p{margin:6px 0;max-width:66ch}.soft{color:var(--soft);font-size:14px}
+.in{max-width:1180px;margin:auto;padding:16px}
+button,input{font:inherit;color:inherit}
+.b{min-height:48px;padding:8px 16px;border:1.5px solid currentColor;border-radius:8px;background:transparent;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.main{background:var(--act);color:var(--on);border-color:var(--act)}
+header .b.main{background:#1d1f1a;color:#fff;border-color:#1d1f1a}
+:focus-visible{outline:3px solid #2467c9;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+#top{display:grid;gap:18px}
+@media(min-width:900px){#top{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}}
+#champ{display:block;width:100%;height:430px;border-radius:8px}
+#say{font-size:24px;font-weight:750;line-height:1.15;margin:0 0 6px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+dt{font-size:14px;color:var(--soft);line-height:1.25}dd{margin:0;font-size:23px;font-weight:750;line-height:1.2}
+#try{background:var(--zone);border-radius:8px;padding:14px;margin-top:12px}
+#step{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;text-align:center}
+#step .b{font-size:28px;min-height:60px;padding:0}#step b{font-size:26px;display:block;line-height:1.1}
+#mats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(min-width:680px){#mats{grid-template-columns:repeat(8,minmax(0,1fr))}}
+#mats button{border:0;background:none;padding:0;cursor:pointer;text-align:center;font-size:14px;line-height:1.3}
+#mats canvas{display:block;width:100%;aspect-ratio:2/3;max-height:150px;object-fit:cover;background:#1b1e1f;border-radius:4px;margin-bottom:4px}
+#mats b{display:block;font-size:18px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--act);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;min-height:46px;padding:6px 16px;font-weight:650;cursor:pointer}.seg [aria-pressed=true]{background:var(--act);color:var(--on)}
+.zone{background:var(--zone)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}
+label{font-size:14px;display:block}input[type=number]{width:100%;min-height:48px;padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:18px}
+ol,ul{padding-left:22px;margin:6px 0;max-width:68ch}li{margin:6px 0}
+#stage{position:relative;touch-action:pan-y;user-select:none;margin:8px auto;max-width:760px}
+#stage canvas{display:block;width:100%}#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.h{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:3px solid #ffdf30;background:#0003;touch-action:none;cursor:grab}
+.h::after{content:"";position:absolute;inset:19px;border-radius:50%;background:#ffdf30}
+#stage #loupe{position:absolute;width:130px;height:130px;border:2px solid #ffdf30;border-radius:50%;pointer-events:none;top:6px}
+#view{overflow:auto;max-height:70vh;border-radius:4px;background:#111}#res{display:block;width:100%;cursor:pointer}
+#n{font-size:46px;font-weight:800;line-height:1}
+</style></head><body>
+<header><h1>Contrôle d'épandage</h1><div id="ex" class="row" style="margin:0"><span>Exemple fictif</span><button class="b main" id="start">Commencer mon essai</button></div></header>
+<main>
+<div id="home">
+<div class="in" id="top">
+<svg id="champ" role="img" aria-label="Vue de dessus : tracteur, rayon d'épandage et dose reçue en travers du champ"></svg>
+<div>
+<p id="say" role="status"></p><p id="fix"></p>
+<dl><div><dt>Rayon d'épandage</dt><dd id="rd"></dd></div><div><dt>Écart moyen</dt><dd id="cv"></dd></div><div><dt>Dose estimée</dt><dd id="ds"></dd></div></dl>
+<p class="soft" id="more"></p>
+<div id="try"><h2>Essayer une correction</h2>
+<div id="step"><button class="b" id="less" aria-label="Largeur plus petite">−</button><div><span class="soft">Régler comme pour</span><b id="tw"></b><span class="soft" id="tcv"></span></div><button class="b" id="plus" aria-label="Largeur plus grande">+</button></div>
+<div class="row"><button class="b main" id="best">Voir la correction conseillée</button><button class="b" id="reset">Revenir à la mesure</button></div>
+<p class="soft">C'est une simulation : elle élargit ou resserre ta courbe mesurée. Le vrai cran est dans le tableau d'épandage de ton distributeur, et un nouvel essai doit le confirmer.</p></div>
+</div></div>
+<div class="zone"><div class="in">
+<h2>Tes tapis</h2>
+<div class="row"><span class="seg" id="series"></span><button class="b" id="add">Ajouter un essai plus loin</button></div>
+<p id="quoi"></p><div class="row"><button class="b main" id="next">Photographier</button></div>
+<div id="mats"></div>
+<p class="soft">Un seul côté du distributeur est mesuré, l'autre est supposé identique. En cas de doute, refais l'essai en roulant dans l'autre sens.</p>
+</div></div>
+<div class="in">
+<h2>Si le réglage est à revoir</h2>
+<ol><li><b>Largeur</b> : dans le tableau d'épandage, prends la ligne de ton engrais et règle pales, vitesse des disques ou point de chute pour la largeur conseillée ici.</li>
+<li><b>Hauteur et aplomb</b> : mesure la hauteur des disques au-dessus de l'herbe ou de la culture, des deux côtés et devant-derrière, et compare à la notice.</li>
+<li><b>Trappes et pales</b> : vérifie que les deux trappes s'ouvrent pareil et qu'aucune pale n'est usée, tordue ou encrassée.</li>
+<li><b>Refais l'essai</b> après chaque changement, un seul réglage à la fois.</li></ol>
+</div>
+<div class="zone"><div class="in">
+<h2>Faire l'essai</h2>
+<ol id="how"></ol>
+<img src="schema.png" alt="Schéma de pose des 8 tapis pour des jalons à 15 m" style="display:block;width:100%;max-width:760px;border-radius:8px;margin-top:12px">
+<h2 style="margin-top:20px">Réglages</h2>
+<div class="fields">
+<label for="ecart">Largeur entre jalons (m)<input type="number" id="ecart" step="0.5" min="6" max="48" inputmode="decimal"></label>
+<label for="larg">Petit côté du tapis (cm)<input type="number" id="larg" min="15" max="100" inputmode="decimal"></label>
+<label for="long">Grand côté du tapis (cm)<input type="number" id="long" min="15" max="120" inputmode="decimal"></label>
+<label for="p100">Poids de 100 grains (g)<input type="number" id="p100" step="0.1" min="0.5" inputmode="decimal"></label></div>
+<p class="soft">Le poids de 100 grains ne sert qu'à estimer la dose. 3 g est une hypothèse : pèse 100 grains de ton engrais.</p>
+<div class="row"><button class="b" id="wipe">Effacer tous les comptages</button></div>
+<p class="soft">Tes photos ne quittent pas l'appareil et ne sont pas gardées. Les comptages restent sur cet appareil.</p>
+</div></div></div>
+<div class="in" id="photo" hidden>
+<button class="b" id="back">Retour au résultat</button>
+<h2 id="pt" style="margin-top:14px;font-size:26px"></h2><p id="old" class="soft"></p><p class="soft">Tapis noir ou très foncé, photo bien d'au-dessus. Évite toute ombre qui coupe le tapis en deux : elle fausse le compte.</p>
+<div class="row"><label class="b main" style="font-size:17px" for="file">Prendre ou choisir une photo</label><input type="file" id="file" accept="image/*" style="position:absolute;opacity:0;width:1px"></div>
+<div class="row" id="saisie"><label for="hand">Ou nombre de grains compté à la main<input type="number" id="hand" inputmode="numeric" min="0"></label><button class="b" id="keep" style="align-self:end">Garder ce nombre</button></div>
+<p id="msg" role="status"></p>
+<div id="cadre" hidden><p>Fais glisser les quatre ronds sur les coins du tapis, puis lance le comptage.</p>
+<div class="row"><button class="b main" id="go">Compter les grains</button><button class="b" id="all">Compter sur toute la photo</button></div>
+<div id="stage"><canvas id="src"></canvas><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon id="poly" fill="none" stroke="#ffdf30" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><canvas id="loupe" width="130" height="130" hidden></canvas></div></div>
+<div id="out" hidden>
+<div class="row"><span id="n"></span><span>grains trouvés</span><button class="b main" id="save">Garder et passer au suivant</button></div><p id="cmp"></p>
+<p>Touche un grain oublié pour l'ajouter, ou un rond en trop pour l'enlever.</p>
+<div class="row"><button class="b" data-z="1">Vue entière</button><button class="b" data-z="2">Zoom 2×</button><button class="b" data-z="4">Zoom 4×</button><button class="b" id="undo">Annuler</button><button class="b" id="again">Reprendre les coins</button></div>
+<div id="view"><canvas id="res"></canvas></div></div></div>
+</main>
+<script>
+// ---- Comptage : images RGBA -> liste de grains {x,y,r} ----
+function redresser(img,q,W,H){ // q : 4 coins hg,hd,bd,bg en pixels de l'image
+  const [a,b,c,d]=q,sx=a.x-b.x+c.x-d.x,sy=a.y-b.y+c.y-d.y,x1=b.x-c.x,x2=d.x-c.x,y1=b.y-c.y,y2=d.y-c.y,D=x1*y2-x2*y1;
+  const g=(sx*y2-x2*sy)/D,h=(x1*sy-sx*y1)/D,A=b.x-a.x+g*b.x,B=d.x-a.x+h*d.x,E=b.y-a.y+g*b.y,F=d.y-a.y+h*d.y;
+  const o=new ImageData(W,H),s=img.data,w=img.width,ht=img.height;
+  for(let j=0,k=0;j<H;j++)for(let i=0;i<W;i++,k+=4){
+    const u=(i+.5)/W,v=(j+.5)/H,z=g*u+h*v+1;
+    const X=Math.min(w-1.01,Math.max(0,(A*u+B*v+a.x)/z)),Y=Math.min(ht-1.01,Math.max(0,(E*u+F*v+a.y)/z));
+    const x=X|0,y=Y|0,fx=X-x,fy=Y-y,p=(y*w+x)*4,r=p+w*4;
+    for(let t=0;t<3;t++)o.data[k+t]=(s[p+t]*(1-fx)+s[p+4+t]*fx)*(1-fy)+(s[r+t]*(1-fx)+s[r+4+t]*fx)*fy;
+    o.data[k+3]=255;
+  }
+  return o;
+}
+function glisse(a,W,H,k,sg){ // minimum (sg=-1) ou maximum (sg=1) sur un carré de côté 2k+1
+  const passe=(src,n,m,pn,pm)=>{const o=new Float32Array(src.length),q=new Int32Array(n);
+    for(let j=0;j<m;j++){const b=j*pm;let h=0,t=0;
+      for(let i=0;i<n+k;i++){if(i<n){const v=sg*src[b+i*pn];while(t>h&&sg*src[b+q[t-1]*pn]<=v)t--;q[t++]=i}
+        const c=i-k;if(c>=0){while(q[h]<c-k)h++;o[b+c*pn]=src[b+q[h]*pn]}}}return o};
+  return passe(passe(a,W,H,1,W),H,W,W,1)}
+function compter(im,pxmm){ // pxmm : pixels par mm, ou 0 si inconnu
+  const W=im.width,H=im.height,N=W*H,s=im.data,m=new Float32Array(N);let g=new Float32Array(N);
+  // Le plus faible des 3 canaux : blanc reste fort, paille jaune et herbe verte tombent
+  for(let i=0;i<N;i++)m[i]=Math.min(s[4*i],s[4*i+1],s[4*i+2]);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;g[i]=(4*m[i]+2*(m[i-1]+m[i+1]+m[i-W]+m[i+W])+m[i-W-1]+m[i-W+1]+m[i+W-1]+m[i+W+1])/16}
+  // Fond local par ouverture : tout ce qui est plus large qu'un grain (ombres, bords) disparaît
+  const T=(pxmm?Math.round(4*pxmm):Math.round(Math.max(W,H)/50)),fond=glisse(glisse(g,W,H,T,-1),W,H,T,1),h=new Uint32Array(256);
+  // Mais jamais plus bas que le niveau courant du tapis alentour, sinon l'ombre des picots fausse le contraste
+  {const C=pxmm?Math.round(15*pxmm):Math.round(Math.max(W,H)/24),cw=Math.ceil(W/C),ch=Math.ceil(H/C),q=new Float32Array(cw*ch),z=new Uint32Array(256);
+    for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){z.fill(0);let n=0,c=0,v=0;for(let y=cy*C;y<Math.min(H,cy*C+C);y+=2)for(let x=cx*C;x<Math.min(W,cx*C+C);x+=2){z[g[y*W+x]|0]++;n++}while(v<255&&(c+=z[v])<n*.45)v++;q[cy*cw+cx]=v}
+    const b=glisse(q,cw,ch,1,-1);
+    for(let y=0;y<H;y++){const Y=Math.max(0,Math.min(ch-1,(y+.5)/C-.5)),y0=Y|0,y1=Math.min(ch-1,y0+1),v=Y-y0;for(let x=0;x<W;x++){const X=Math.max(0,Math.min(cw-1,(x+.5)/C-.5)),x0=X|0,x1=Math.min(cw-1,x0+1),u=X-x0,k=(b[y0*cw+x0]*(1-u)+b[y0*cw+x1]*u)*(1-v)+(b[y1*cw+x0]*(1-u)+b[y1*cw+x1]*u)*v,i=y*W+x;if(k>fond[i])fond[i]=k}}}
+  // Contraste relatif : un grain à l'ombre compte autant qu'un grain au soleil
+  for(let i=0;i<N;i++){const t=g[i]-fond[i];g[i]=t<14?0:Math.min(255,60*t/(fond[i]+20))}
+  // Efface les reflets plus petits qu'un grain (picots du tapis)
+  if(pxmm){const e=Math.max(1,Math.round(.7*pxmm));g=glisse(glisse(g,W,H,e,-1),W,H,e,1)}
+  for(let i=0;i<N;i++)h[g[i]|0]++
+  // Niveau du tapis (médiane) et de sa texture, puis seuil à mi-hauteur entre tapis et grains
+  const rang=p=>{let c=0,v=0;while(v<255&&(c+=h[v])<N*p)v++;return v},med=rang(.5),bas=Math.min(250,med+Math.max(24,2.5*(rang(.85)-med)));
+  let tot=0,c=0,haut=255;for(let v=bas|0;v<256;v++)tot+=h[v];while(haut>bas&&(c+=h[haut])<tot*.3)haut--;
+  const seuil=Math.max(bas,med+(haut-med)*.5);
+  // Distance au bord (chanfrein 3-4)
+  const d=new Float32Array(N);for(let i=0;i<N;i++)d[i]=g[i]>seuil?1e6:0;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(d[i])d[i]=Math.min(d[i],d[i-1]+1,d[i-W]+1,d[i-W-1]+1.38,d[i-W+1]+1.38)}
+  for(let y=H-2;y>0;y--)for(let x=W-2;x>0;x--){const i=y*W+x;if(d[i])d[i]=Math.min(d[i],d[i+1]+1,d[i+W]+1,d[i+W+1]+1.38,d[i+W-1]+1.38)}
+  for(let i=0;i<N;i++)if(d[i]>1e5)d[i]=0;
+  // Taches d'un seul tenant
+  const vu=new Uint8Array(N),pile=new Int32Array(N),taches=[];
+  for(let i=0;i<N;i++){if(!d[i]||vu[i])continue;let p=0,q=1;pile[0]=i;vu[i]=1;let r=0;
+    while(p<q){const k=pile[p++];if(d[k]>r)r=d[k];for(const e of[k-1,k+1,k-W,k+W,k-W-1,k-W+1,k+W-1,k+W+1])if(d[e]&&!vu[e]){vu[e]=1;pile[q++]=e}}
+    if(q>8){let u=0,l=0;for(let j=0;j<q;j++){const k=4*pile[j];u+=Math.max(s[k],s[k+1],s[k+2]);l+=Math.min(s[k],s[k+1],s[k+2])}
+      if(l>.7*u)taches.push({a:q,r,px:pile.slice(0,q)})}} // coloré = paille, terre ou herbe
+  // Taille d'un grain seul : médiane (pondérée par la surface) des taches rondes
+  const mn=pxmm?Math.PI/4*(1.8*pxmm)**2:14,mx=pxmm?Math.PI/4*(5.5*pxmm)**2:N/400;
+  const seuls=taches.filter(t=>t.a>mn&&t.a<mx&&t.a/(Math.PI*t.r*t.r)<1.45).sort((a,b)=>a.a-b.a);
+  let A=0;if(seuls.length){let S=seuls.reduce((s,t)=>s+t.a,0),k=0;for(const t of seuls){k+=t.a;if(k>=S/2){A=t.a;break}}}
+  if(!A)A=pxmm?Math.PI/4*(3.3*pxmm)**2:0;
+  const R=Math.sqrt(A/Math.PI),out=[];if(!A)return{grains:out,r:0};
+  for(const t of taches){
+    if(t.a<.3*A||t.r<.45*R)continue;           // poussière, brin fin
+    if(t.r>2.2*R||(t.a>2.2*A&&t.r<.62*R))continue; // motte, mètre, paille
+    if(t.a<1.45*A){let x=0,y=0;for(const k of t.px){x+=k%W;y+=k/W|0}out.push({x:x/t.a,y:y/t.a,r:R});continue}
+    // Grains collés : sommets de la carte de distance, espacés d'au moins ~1,3 rayon
+    const cand=Array.from(t.px).filter(k=>d[k]>.5*R&&d[k]>=d[k-1]&&d[k]>=d[k+1]&&d[k]>=d[k-W]&&d[k]>=d[k+W]).sort((a,b)=>d[b]-d[a]),pris=[];
+    for(const k of cand){const x=k%W,y=k/W|0;if(pris.every(p=>(p.x-x)**2+(p.y-y)**2>(1.3*R)**2))pris.push({x,y,r:R})}
+    if(!pris.length)pris.push({x:t.px[0]%W,y:t.px[0]/W|0,r:R});
+    out.push(...pris)}
+  return{grains:out,r:R};
+}
+
+</script>
+<script>
+// ---- Calcul : f = grains par passage à chaque distance, un passage tous les E mètres en aller-retour ----
+function lire(f,E,d){const u=d/(E/6),i=u|0;if(i<7)return f[i]+(f[i+1]-f[i])*(u-i);const p=Math.max(f[6]-f[7],f[7]*.5);return Math.max(0,f[7]-p*(u-7))}
+function cumul(D,G,E,k,x){let s=0;for(let n=-4;n<=4;n++){const d=x-n*E,droite=(d>=0)===(n%2===0);s+=lire(droite?D:G,E,Math.abs(d)/k)/k}return s}
+function ecart(D,G,E,k,pas){const v=[];for(let i=-24;i<24;i++)v.push(cumul(D,G,E,k,i*E/24));const m=v.reduce((a,b)=>a+b)/48;
+  return{m,cv:m?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/48)/m:0,hasard:m?1/Math.sqrt(m*pas):0,v}}
+function conseil(D,G,E,pas){let L=[];for(let w=E*.6;w<=E*1.5+.01;w+=.5)L.push({w,cv:ecart(D,G,E,w/E,pas).cv});const mn=Math.min(...L.map(a=>a.cv));
+  return L.filter(a=>a.cv<=mn+.015).sort((a,b)=>Math.abs(a.w-E)-Math.abs(b.w-E))[0]}
+function rayon(f,E){const s=.05*Math.max(...f);for(let i=7;i>=0;i--)if(f[i]>s){if(i===7)return null;return(i+(f[i]-s)/(f[i]-f[i+1]))*E/6}return 0}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='epandage-v3',NB=8,vide=()=>Array(NB).fill(null),
+ ZERO={ex:true,t:[[92,88,55,27,9,2,0,0],[1,3,8,30,58,84,95,null]],s:{ecart:15,larg:40,long:60,p100:3}};
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.t)||S.t.length<2||S.t.some(a=>!Array.isArray(a)||a.length!==NB))S=structuredClone(ZERO);S.s={...ZERO.s,...S.s};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},fr=(v,n=0)=>v.toLocaleString('fr-FR',{maximumFractionDigits:n}),pos=i=>S.s.ecart*i/6,voisin=t=>t%2===1,nbt=t=>voisin(t)?7:8,suite=t=>{const i=S.t[t].slice(0,nbt(t)).indexOf(null);return i},plein=t=>suite(t)<0,dist=(t,i)=>voisin(t)?S.s.ecart-pos(i):pos(i);
+let ser=0,cur=0,essai=null,Q=[],grains=[],hist=[],plate=null,R=6;
+
+function etat(){const E=S.s.ecart,s=vide().map(()=>0),n=vide().map(()=>0);if(!plein(0))return null;
+  // Chaque comptage est rangé à sa distance du jalon où est passé le tracteur, puis moyenné
+  S.t.forEach((a,t)=>{if(plein(t))for(let i=0;i<nbt(t);i++){const k=voisin(t)?6-i:i;s[k]+=a[i];n[k]++}});
+  const d=s.map((x,k)=>x/n[k]);return d.some(x=>x)?{E,p:n[1],d,g:d}:null}
+function bilan(){
+  const e=etat(),say=$('say'),fix=$('fix');say.className='';fix.textContent='';$('try').hidden=!e;$('more').textContent='';
+  for(const i of['rd','ds','cv'])$(i).textContent='–';
+  if(!e){const n=S.t[0].filter(x=>x===null).length;say.textContent=n===NB?'Photographie tes 8 tapis':n?`Encore ${n} tapis`:'Aucun grain compté';fix.textContent=n?'La vue de dessus se remplit dès que les 8 tapis du premier jalon sont comptés.':'Vérifie les comptages.';return null}
+  const{E,p,d,g}=e,m=ecart(d,g,E,1,p),vrai=Math.sqrt(Math.max(0,m.cv**2-m.hasard**2)),c=conseil(d,g,E,p),rr=rayon(d,E),rl=rayon(g,E),t=r=>r===null?'> '+fr(pos(7),1)+' m':fr(r,1)+' m';
+  $('rd').textContent=t(rr);
+  $('cv').textContent=fr(m.cv*100)+' %';
+  const mv=m.m*S.s.p100/100/(S.s.larg*S.s.long/1e4)*10;$('ds').textContent=fr(mv)+' kg/ha';
+  $('more').textContent=`Repère courant : écart moyen sous 15 %. Environ ${fr(m.hasard*100)} % viennent du hasard du comptage, sur ${e.p} passage${e.p>1?'s':''}.`;
+  let w=null;
+  if(vrai<=.1){say.className='ok';say.textContent='Bien réglé';fix.textContent='La dose est régulière d\'un jalon à l\'autre.'+(e.p<2?'':' Ne touche à rien.')}
+  else{const lim=vrai<=.15;say.className=lim?'':'bad';say.textContent=lim?'À la limite':'Réglage à revoir';
+    if(c.w!==E&&m.cv-c.cv>.03){w=c.w;fix.textContent=w>E?`L'engrais ne va pas assez loin et il en manque entre les jalons. Règle comme pour ${fr(w,1)} m au lieu de ${fr(E,1)} m.`:`L'engrais part trop loin et se cumule entre les jalons. Règle comme pour ${fr(w,1)} m au lieu de ${fr(E,1)} m.`}
+    else fix.textContent='Changer la largeur n\'arrangerait pas grand-chose. Vérifie plutôt la hauteur, l\'aplomb et l\'état des pales.'}
+  if(e.p<2)fix.textContent+=' Résultat provisoire : ajoute le jalon voisin pour confirmer.';else if(m.hasard>.1)fix.textContent+=' Peu de grains comptés : ajoute un essai plus loin pour confirmer.';
+  if(rr===null)fix.textContent+=' Il reste des grains sur le dernier tapis, le rayon réel est donc plus grand que la mesure.';
+  $('best').hidden=!w;$('best').onclick=()=>{essai=w;draw();$('champ').scrollIntoView({block:'start'})};
+  const T=essai??E,x=ecart(d,g,E,T/E,p);$('tw').textContent=fr(T,1)+' m';$('tcv').textContent=`Écart moyen : ${fr(x.cv*100)} %`+(essai&&essai!==E?` au lieu de ${fr(m.cv*100)} %`:'');$('reset').hidden=T===E;
+  return{...e,k:T/E,x,rr,rl}}
+
+function champ(b){
+  const s=$('champ'),W=s.clientWidth,H=Math.round(290+W*.43);if(!W)return;s.style.height=H+'px';const E=S.s.ecart,half=E*1.36,z=W/2/half,X=m=>W/2+m*z,sol=H-128,cy=132;let h='';
+  const txt=(x,y,t,o='')=>`<text x="${x}" y="${y}" font-size="14" text-anchor="middle" fill="#fff" stroke="#1c2417" stroke-width="3.5" paint-order="stroke" font-weight="650" ${o}>${t}</text>`;
+  const dev=x=>cumul(b.d,b.g,E,b.k,x)/b.x.m-1,teinte=v=>{const t=Math.max(-1,Math.min(1,v/.4)),A=[78,132,58],B=t<0?[232,205,96]:[24,62,120],u=Math.abs(t);return`rgb(${A.map((a,i)=>Math.round(a+(B[i]-a)*u))})`};
+  h+=`<rect width="${W}" height="${H}" fill="#4e843a"/>`;
+  if(b){const n=68,dx=2*half/n;for(let i=0;i<n;i++)h+=`<rect x="${X(-half+i*dx)-.3}" width="${dx*z+.6}" height="${sol}" fill="${teinte(dev(-half+(i+.5)*dx))}"/>`}
+  for(const t of[-E,0,E]){for(const q of[-.9,.9])h+=`<rect x="${X(t+q)-Math.max(2,.22*z)}" width="${Math.max(4,.44*z)}" height="${sol}" fill="#6d5338" opacity=".75"/>`}
+  // Rayon d'épandage : demi-cercles derrière le tracteur, un rayon par côté
+  const eventail=(t,sens)=>{const lim=E*7/6,r1=(sens>0?b.rr:b.rl)??lim,r2=(sens>0?b.rl:b.rr)??lim,a=r1*b.k*z,c=r2*b.k*z;
+    return`M${X(t)} ${cy}L${X(t)+a} ${cy}A${a} ${a} 0 0 1 ${X(t)} ${cy+a}A${c} ${c} 0 0 1 ${X(t)-c} ${cy}Z`};
+  if(b){h+=`<clipPath id="cl"><rect width="${W}" height="${sol}"/></clipPath><g clip-path="url(#cl)">`;
+    for(const t of[-E,E])h+=`<path d="${eventail(t,-1)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 5" opacity=".75"/>`;
+    h+=`<path d="${eventail(0,1)}" fill="#fff" opacity=".2"/><path d="${eventail(0,1)}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+    // Grains : tirés selon la courbe mesurée
+    let q=4242;const rnd=()=>(q=(q*16807)%2147483647)/2147483647,top=Math.max(...b.d,...b.g)/b.k;let pts='';
+    for(let i=0;i<2600;i++){const x=(rnd()*2-1)*E*1.3,f=lire(x>0?b.d:b.g,E,Math.abs(x)/b.k)/b.k,r=((x>0?b.rr:b.rl)??E*7/6)*b.k,yy=rnd()*r;if(rnd()*top<f&&x*x+yy*yy<r*r)pts+=`M${(X(x)).toFixed(1)} ${(cy+yy*z).toFixed(1)}h0`}
+    h+=`<path d="${pts}" stroke="#fffbe8" stroke-width="2.4" stroke-linecap="round"/></g>`}
+  // Tracteur vu de dessus
+  const u=Math.max(z,11),x0=W/2,ty=cy-12;
+  const re=(x,y,w,l,f,r=2)=>`<rect x="${x0+x*u}" y="${ty+y*u}" width="${w*u}" height="${l*u}" rx="${r}" fill="${f}"/>`;
+  h+=re(-1.2,-2.3,.5,1.7,'#191919')+re(.7,-2.3,.5,1.7,'#191919')+re(-1.05,-4.5,.35,1.1,'#191919')+re(.7,-4.5,.35,1.1,'#191919')+re(-.42,-4.8,.84,3.2,'#2c7a30')+re(-.7,-2.4,1.4,1.7,'#2c7a30')+re(-.5,-2.2,1,1.2,'#cfe6ec')+`<path d="M${x0-1.3*u} ${ty-.4*u}h${2.6*u}l${-.4*u} ${1.4*u}h${-1.8*u}z" fill="#e59f00" stroke="#5a3f00"/>`;
+  if(b){for(const[r,sg]of[[b.rl,-1],[b.rr,1]]){const m=(r??E*7/6)*b.k,xe=X(sg*m);h+=`<path d="M${W/2+sg*1.6*u} ${cy}H${xe}m${-sg*8} -6l${sg*8} 6l${-sg*8} 6" stroke="#fff" stroke-width="3" fill="none"/>`+txt((W/2+sg*1.6*u+xe)/2,cy-10,(r===null?'> ':'')+fr(m,1)+' m')}
+    // Zones extrêmes entre deux jalons
+    let lo=[0,0],hi=[0,0];for(let i=0;i<=24;i++){const x=i*E/24,v=dev(-x);if(v<lo[0])lo=[v,-x];if(x>=E/4&&dev(x)>hi[0])hi=[dev(x),x]}
+    if(lo[0]<-.12)h+=txt(Math.min(W/2-70,Math.max(56,X(lo[1]))),24,'Manque '+fr(-lo[0]*100)+' %');if(hi[0]>.12)h+=txt(Math.max(W/2+60,Math.min(W-46,X(hi[1]))),24,'Trop '+fr(hi[0]*100)+' %')}
+  if(b&&b.k!==1)h+=txt(W/2,sol-10,'Simulation : réglé pour '+fr(b.k*E,1)+' m');
+  // Dose cumulée
+  h+=`<rect y="${sol}" width="${W}" height="${H-sol}" fill="#20251c"/>`;
+  if(b){const Y=v=>H-26-(H-26-sol-24)*Math.min(1.7,1+v)/1.7;h+=`<rect y="${Y(.15)}" width="${W}" height="${Y(-.15)-Y(.15)}" fill="#7fbf5a" opacity=".45"/>`;
+    let p='';for(let i=0;i<=136;i++){const x=-half+i*half/68;p+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(dev(x)).toFixed(1)}h+=`<path d="${p}" fill="none" stroke="#ffd92e" stroke-width="3"/>`;
+    h+=`<text x="10" y="${sol+17}" font-size="13" fill="#fff">Dose reçue après tous les passages (vert : ± 15 %)</text>`}
+  else h+=`<text x="${W/2}" y="${sol+50}" font-size="15" text-anchor="middle" fill="#fff">La dose reçue s'affichera ici</text>`;
+  for(const[t,n]of[[-E,'Jalon voisin'],[0,'Ton passage'],[E,'Jalon voisin']])h+=`<text x="${X(t)}" y="${H-8}" font-size="13" text-anchor="middle" fill="#fff">${n}</text>`;
+  s.innerHTML=h}
+
+function draw(){$('ex').hidden=!S.ex;champ(bilan());
+  if(ser>=S.t.length)ser=0;
+  const a=S.t[ser],n=suite(ser),nom=t=>(voisin(t)?'Jalon voisin':'Premier jalon')+(t>1?', essai '+(1+(t>>1)):'');
+  $('series').innerHTML=S.t.map((_,t)=>`<button id="ser-${t}" aria-pressed="${t===ser}">${nom(t)}${plein(t)?' ✓':''}</button>`).join('');S.t.forEach((_,t)=>$('ser-'+t).onclick=()=>{ser=t;draw()});
+  $('add').hidden=S.ex||!S.t.every((_,t)=>plein(t));
+  $('quoi').textContent=voisin(ser)?'Tapis vidés et laissés en place, après le passage dans le jalon voisin. Le tapis 8 ne sert pas ici.':'Photos prises après le passage dans le premier jalon. Vide ensuite les tapis sans les bouger.';
+  $('next').textContent=S.ex?'Commencer mon essai':n<0?'Reprendre le tapis 1':`Photographier le tapis ${n+1}`;
+  $('mats').innerHTML=a.slice(0,nbt(ser)).map((v,i)=>`<button id="mat-${i}" aria-label="Tapis ${i+1} à ${fr(pos(i),2)} mètres"><canvas width="120" height="180"></canvas><b>${v===null?'À faire':fr(v)}</b>${fr(pos(i),2)} m</button>`).join('');
+  a.slice(0,nbt(ser)).forEach((v,i)=>{const b=$('mat-'+i),c=b.querySelector('canvas').getContext('2d');b.onclick=()=>ouvre(i);let z=i*7919+13;const rnd=()=>(z=(z*16807)%2147483647)/2147483647;c.fillStyle='#f6f2e4';
+    for(let k=Math.min(700,v||0);k>0;k--){c.beginPath();c.arc(4+rnd()*112,4+rnd()*172,1.7,0,7);c.fill()}
+    if(v===null){c.fillStyle='#8f9692';c.fillRect(57,70,6,40);c.fillRect(40,87,40,6)}});
+  const D=i=>fr(pos(i),2);$('how').innerHTML=[`Pose les 8 tapis d'un seul côté du jalon, à ${[0,1,2,3,4,5,6].map(D).join(' ; ')} et ${D(7)} m. Le premier est au milieu du jalon, entre les roues, le petit côté en travers.`,`Ouvre au moins 30 m avant, continue au moins 30 m après, à ta vitesse et à ton régime habituels, sans vent.`,`Épands le premier jalon normalement. Les tapis sont à ta droite ou à ta gauche, peu importe.`,`Reviens par le jalon voisin. Ferme et arrête-toi 30 m avant les tapis, puis photographie les 8 tapis bien d'au-dessus, les quatre coins visibles.`,`Vide les tapis sans les bouger, repars et rouvre là où tu avais fermé.`,`Ferme et arrête-toi 30 m après les tapis, puis photographie les tapis 1 à 7. Ton travail reprend ensuite normalement, sans surdosage.`].map(t=>`<li>${t}</li>`).join('')}
+
+function vue(p){$('photo').hidden=!p;$('home').hidden=p;scrollTo(0,0);if(!p)draw()}
+function debut(){S.ex=false;S.t=[vide(),vide()];ser=0;essai=null;store();draw()}
+function ouvre(i){if(S.ex)debut();cur=i;$('pt').textContent=`Tapis ${i+1}, à ${fr(pos(i),2)} m du premier jalon`;$('old').textContent=S.t[ser][i]===null?'':`Déjà compté : ${S.t[ser][i]} grains. Un nouveau comptage le remplace.`;$('cadre').hidden=$('out').hidden=true;$('saisie').hidden=false;$('msg').textContent='';$('hand').value='';vue(true)}
+function garde(n){S.t[ser][cur]=n;essai=null;store();const k=suite(ser);if(k>=0)return ouvre(k);if(suite(ser+1<S.t.length?ser+1:ser)>=0)ser++;vue(false)}
+$('add').onclick=()=>{S.t.push(vide(),vide());ser=S.t.length-2;store();draw()};
+$('start').onclick=()=>{debut();ouvre(0)};$('next').onclick=()=>{if(S.ex)debut();ouvre(Math.max(0,suite(ser)))};$('back').onclick=()=>vue(false);
+const bouge=v=>{const E=S.s.ecart;essai=Math.max(E*.6,Math.min(E*1.5,(essai??E)+v));draw()};$('less').onclick=()=>bouge(-.5);$('plus').onclick=()=>bouge(.5);$('reset').onclick=()=>{essai=null;draw()};
+let sure=0;$('wipe').onclick=e=>{if(Date.now()-sure>4000){sure=Date.now();e.target.textContent='Touche encore pour tout effacer';setTimeout(()=>e.target.textContent='Effacer tous les comptages',4000)}else{sure=0;debut();scrollTo(0,0)}};
+for(const k in ZERO.s){$(k).value=S.s[k];$(k).oninput=()=>{const v=parseFloat($(k).value);if(v>=parseFloat($(k).min)){S.s[k]=v;essai=null;store();draw()}}}
+$('keep').onclick=()=>{const n=parseInt($('hand').value);if(n>=0)garde(n);else $('msg').textContent='Écris d\'abord le nombre de grains.'};
+
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('msg').textContent='Ouverture de la photo…';$('out').hidden=true;
+  const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{$('msg').textContent="Cette photo ne s'ouvre pas ici. Essaie avec une photo au format JPEG.";URL.revokeObjectURL(u)};
+  im.onload=()=>{const k=Math.min(1,4200/Math.max(im.naturalWidth,im.naturalHeight)),c=$('src');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    const w=c.width,h=c.height,m=.1;Q=[{x:w*m,y:h*m},{x:w*(1-m),y:h*m},{x:w*(1-m),y:h*(1-m)},{x:w*m,y:h*(1-m)}];$('msg').textContent='';$('cadre').hidden=false;coins()};im.src=u};
+const stage=$('stage'),hs=[0,1,2,3].map(i=>{const d=document.createElement('div');d.className='h';stage.append(d);let on=0;
+  d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);on=1;e.preventDefault()};
+  d.onpointermove=e=>{if(!on)return;const r=stage.getBoundingClientRect(),c=$('src');Q[i]={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*c.width,y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*c.height};coins();
+    const l=$('loupe'),z=c.width/r.width*30;l.hidden=false;l.style.left=(e.clientX-r.left>r.width/2?6:r.width-136)+'px';l.style.top=(e.clientY-r.top>r.height/2?r.height-136:6)+'px';const x=l.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,130,130);x.drawImage(c,Q[i].x-z,Q[i].y-z,2*z,2*z,0,0,130,130);x.strokeStyle='#ffdf30';x.beginPath();x.moveTo(65,48);x.lineTo(65,82);x.moveTo(48,65);x.lineTo(82,65);x.stroke()};
+  d.onpointerup=d.onpointercancel=()=>{on=0;$('loupe').hidden=true};return d});
+function coins(){const c=$('src');Q.forEach((p,i)=>{hs[i].style.left=p.x/c.width*100+'%';hs[i].style.top=p.y/c.height*100+'%'});$('poly').setAttribute('points',Q.map(p=>p.x/c.width*100+','+p.y/c.height*100).join(' '))}
+function convexe(){let s=0;return Q.every((a,i)=>{const b=Q[(i+1)%4],c=Q[(i+2)%4],z=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);if(!s)s=Math.sign(z);return z*s>1})}
+function lancer(tout){if(!tout&&!convexe()){$('msg').textContent='Les coins sont croisés. Remets chaque rond sur son coin.';return}
+  $('msg').textContent='Comptage en cours…';setTimeout(()=>{try{const c=$('src'),d=c.getContext('2d').getImageData(0,0,c.width,c.height);let q=Q,W,H,k=0;
+  if(tout){const f=Math.min(1,2600/Math.max(c.width,c.height));W=Math.round(c.width*f);H=Math.round(c.height*f);q=[{x:0,y:0},{x:c.width,y:0},{x:c.width,y:c.height},{x:0,y:c.height}]}
+  else{const L=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),large=L(Q[0],Q[1])+L(Q[3],Q[2])>L(Q[0],Q[3])+L(Q[1],Q[2]),pt=Math.min(S.s.larg,S.s.long)*10,gd=Math.max(S.s.larg,S.s.long)*10;k=Math.min(4,2600/gd);W=Math.round((large?gd:pt)*k);H=Math.round((large?pt:gd)*k)}
+  plate=redresser(d,q,W,H);const o=compter(plate,k);grains=o.grains;R=o.r||W/160;hist=[];$('msg').textContent='';$('cadre').hidden=$('saisie').hidden=true;$('out').hidden=false;zoom(1);montre()}catch(e){$('msg').textContent='Le comptage a échoué sur cette photo. Reprends-la, ou écris le nombre à la main.'}},40)}
+function montre(){const c=$('res');c.width=plate.width;c.height=plate.height;const x=c.getContext('2d');x.putImageData(plate,0,0);x.strokeStyle='#ff4d2e';x.lineWidth=Math.max(2,R*.35);for(const p of grains){x.beginPath();x.arc(p.x,p.y,R*1.7,0,7);x.stroke()}
+  $('n').textContent=grains.length;const m=parseInt($('hand').value),e=grains.length-m;$('cmp').textContent=m>0?(e?`Tu en avais compté ${m} : l'appli en trouve ${Math.abs(e)} de ${e>0?'plus':'moins'}, soit ${fr(Math.abs(e)/m*100,1)} % d'écart.`:`Pareil que ton comptage à la main : ${m}.`):''}
+function zoom(z){$('res').style.width=z*100+'%';document.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.z===z))}
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>zoom(+b.dataset.z));
+$('res').onclick=e=>{const c=$('res'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.width,y=(e.clientY-r.top)/r.height*c.height;let k=-1,b=Math.max(R*1.6,10*c.width/r.width)**2;grains.forEach((p,i)=>{const d=(p.x-x)**2+(p.y-y)**2;if(d<b){b=d;k=i}});hist.push([...grains]);if(k>=0)grains.splice(k,1);else grains.push({x,y});montre()};
+$('undo').onclick=()=>{if(hist.length){grains=hist.pop();montre()}};$('go').onclick=()=>lancer(false);$('all').onclick=()=>lancer(true);$('again').onclick=()=>{$('out').hidden=true;$('cadre').hidden=false};$('save').onclick=()=>garde(grains.length);
+draw();const ro=new ResizeObserver(()=>{if($('champ').clientWidth)champ(bilan())});ro.observe($('champ'));
+if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
