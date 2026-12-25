@@ -29,6 +29,7 @@ header .b.main{background:#1d1f1a;color:#fff;border-color:#1d1f1a}
 dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 dt{font-size:14px;color:var(--soft);line-height:1.25}dd{margin:0;font-size:23px;font-weight:750;line-height:1.2}
 #try{background:var(--zone);border-radius:8px;padding:14px;margin-top:12px}
+#pales{border:2px solid var(--act);border-radius:8px;padding:14px;margin-top:12px}#reco{margin-top:12px}#rv{font-size:25px;font-weight:750;line-height:1.25}
 #step{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;text-align:center}
 #step .b{font-size:28px;min-height:60px;padding:0}#step b{font-size:26px;display:block;line-height:1.1}
 #mats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -59,10 +60,14 @@ ol,ul{padding-left:22px;margin:6px 0;max-width:68ch}li{margin:6px 0}
 <p id="say" role="status"></p><p id="fix"></p>
 <dl><div><dt>Rayon d'épandage</dt><dd id="rd"></dd></div><div><dt>Écart moyen</dt><dd id="cv"></dd></div><div><dt>Dose estimée</dt><dd id="ds"></dd></div></dl>
 <p class="soft" id="more"></p>
+<div id="pales"><h2>Réglage des pales</h2>
+<div class="fields"><label for="pc">Petite pale (5 à 28)<input type="number" id="pc" min="5" max="28" step="1" inputmode="numeric"></label><label for="pl">Grande pale (35 à 55)<input type="number" id="pl" min="35" max="55" step="1" inputmode="numeric"></label></div>
+<div id="reco" hidden><span class="soft">Pour le prochain essai</span><div id="rv"></div></div>
+<p id="rt"></p><button class="b main" id="neuf" hidden>J'ai réglé, nouvel essai</button><ul id="histo" class="soft"></ul></div>
 <div id="try"><h2>Essayer une correction</h2>
 <div id="step"><button class="b" id="less" aria-label="Largeur plus petite">−</button><div><span class="soft">Régler comme pour</span><b id="tw"></b><span class="soft" id="tcv"></span></div><button class="b" id="plus" aria-label="Largeur plus grande">+</button></div>
 <div class="row"><button class="b main" id="best">Voir la correction conseillée</button><button class="b" id="reset">Revenir à la mesure</button></div>
-<p class="soft">C'est une simulation : elle élargit ou resserre ta courbe mesurée. Elle donne le sens et l'ampleur, pas le chiffre exact des pales : seul un nouvel essai confirme.</p></div>
+<p class="soft">C'est une simulation : elle élargit ou resserre ta courbe mesurée. Elle donne le sens et l'ampleur, mais seul un nouvel essai confirme.</p></div>
 </div></div>
 <div class="zone"><div class="in">
 <h2>Tes tapis</h2>
@@ -73,11 +78,11 @@ ol,ul{padding-left:22px;margin:6px 0;max-width:68ch}li{margin:6px 0}
 </div></div>
 <div class="in">
 <h2>Si le réglage est à revoir</h2>
-<ol><li><b>Largeur, sur ton ZA-M</b> : tourne les pales vers un chiffre plus grand pour élargir, plus petit pour resserrer. La pale longue (échelle 35 à 55) joue surtout sur les bords, la courte (5 à 28) sur le centre.</li>
-<li><b>Par petits pas</b> : pars des valeurs de mySpreader pour 15 m, bouge d'un ou deux chiffres, pareil sur les deux disques, puis resserre bien les écrous. Prise de force arrêtée et tracteur calé.</li>
+<ol><li><b>Largeur, sur ton ZA-M</b> : tourne les pales vers un chiffre plus grand pour élargir, plus petit pour resserrer. La grande pale (échelle 35 à 55) joue surtout sur les bords, la petite (5 à 28) sur le centre.</li>
+<li><b>Par petits pas</b> : pars des valeurs de mySpreader pour ta largeur, bouge une seule pale à la fois, pareil sur les deux disques, puis resserre bien les écrous. Prise de force arrêtée et tracteur calé.</li>
 <li><b>Hauteur et aplomb</b> : mesure la hauteur des disques au-dessus de l'herbe ou de la culture, des deux côtés et devant-derrière, et compare à la notice.</li>
 <li><b>Trappes et pales</b> : vérifie que les deux trappes s'ouvrent pareil et qu'aucune pale n'est usée, tordue ou encrassée.</li>
-<li><b>Refais l'essai</b> après chaque changement, un seul réglage à la fois.</li></ol>
+<li><b>Refais l'essai</b> après chaque changement, avec le même engrais, la même vitesse et le même régime. Si tu changes d'engrais, efface tout et repars de zéro.</li></ol>
 </div>
 <div class="zone"><div class="in">
 <h2>Faire l'essai</h2>
@@ -91,7 +96,7 @@ ol,ul{padding-left:22px;margin:6px 0;max-width:68ch}li{margin:6px 0}
 <label for="diam">Calibre moyen du grain (mm)<input type="number" id="diam" step="0.01" min="1" max="8" inputmode="decimal"></label>
 <label for="dens">Densité de l'engrais (kg/l)<input type="number" id="dens" step="0.01" min="0.4" max="2" inputmode="decimal"></label></div>
 <p class="soft">Reprends les mêmes valeurs que dans mySpreader. Le calibre aide à reconnaître les grains sur la photo. Avec la densité, il donne une dose approximative. 3,5 mm et 0,95 kg/l correspondent à un ammonitrate 33,5 courant.</p>
-<div class="row"><button class="b" id="wipe">Effacer tous les comptages</button></div>
+<div class="row"><button class="b" id="wipe">Tout effacer (essais compris)</button></div>
 <p class="soft">Tes photos ne quittent pas l'appareil et ne sont pas gardées. Les comptages restent sur cet appareil.</p>
 </div></div></div>
 <div class="in" id="photo" hidden>
@@ -189,16 +194,25 @@ function ecart(D,G,E,k,pas){const v=[];for(let i=-24;i<24;i++)v.push(cumul(D,G,E
   return{m,cv:m?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/48)/m:0,hasard:m?1/Math.sqrt(m*pas):0,v}}
 function conseil(D,G,E,pas){let L=[];for(let w=E*.6;w<=E*1.5+.01;w+=.5)L.push({w,cv:ecart(D,G,E,w/E,pas).cv});const mn=Math.min(...L.map(a=>a.cv));
   return L.filter(a=>a.cv<=mn+.015).sort((a,b)=>Math.abs(a.w-E)-Math.abs(b.w-E))[0]}
+// Pales : n = essai en cours, h = essais précédents {pc,pl,eff,cv}. eff = largeur réellement couverte.
+// Premier essai : 1 ou 2 points. Ensuite : effet d'un point mesuré entre deux essais à petite pale identique.
+function pales(n,h,E){
+  const autres=h.filter(x=>x.pc===n.pc&&x.pl!==n.pl),p=autres[autres.length-1],vise=x=>Math.max(35,Math.min(55,x)),d=E-n.eff;let pente=null;
+  if(p){pente=(n.eff-p.eff)/(n.pl-p.pl);
+    if(pente<.15){const m=h.concat(n).sort((x,y)=>x.cv-y.cv)[0];return{pl:m.pl,pc:m.pc,cas:'contraire'}}
+    if(n.cv>p.cv+.03&&(p.eff-E)*(n.eff-E)>0)return{pl:p.pl,pc:p.pc,cas:'pire'}}
+  let pas=pente?Math.round(d/pente):Math.sign(d)*(Math.abs(d)<E*.12?1:2);if(!pas)pas=0;pas=Math.max(-3,Math.min(3,pas));
+  const pl=vise(n.pl+pas);return{pl,pc:n.pc,cas:pl===n.pl?(pas?'butee':'fin'):pente?'appris':'premier',pente}}
 function rayon(f,E){const s=.05*Math.max(...f);for(let i=6;i>=0;i--)if(f[i]>s){if(i===6)return null;return(i+(f[i]-s)/(f[i]-f[i+1]))*E/6}return 0}
 </script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='epandage-v3',NB=7,vide=()=>Array(NB).fill(null),REG={ecart:15,larg:40,long:60,diam:3.5,dens:.95},
- EXEMPLE={t:[[92,88,55,27,9,2,0],[1,3,8,30,58,84,95]],s:REG};
+ EXEMPLE={t:[[92,88,55,27,9,2,0],[1,3,8,30,58,84,95]],s:{...REG,pc:20,pl:47},h:[]};
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||S.ex||!Array.isArray(S.t)||S.t.length<2||S.t.some(a=>!Array.isArray(a)||a.length<NB))S={t:[vide(),vide()],s:S&&S.s||{}};
 S.t=S.t.map(a=>a.slice(0,NB)); // essais commencés avec 8 tapis : le 8e est ignoré
-S.s={...REG,...S.s};let mien=null; // mien : mon essai, mis de côté pendant que l'exemple est affiché
+S.s={...REG,...S.s};if(!Array.isArray(S.h))S.h=[];let mien=null; // mien : mon essai, mis de côté pendant que l'exemple est affiché
 const store=()=>{if(mien)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},fr=(v,n=0)=>v.toLocaleString('fr-FR',{maximumFractionDigits:n}),pos=i=>S.s.ecart*i/6,voisin=t=>t%2===1,suite=t=>{const i=S.t[t].indexOf(null);return i},plein=t=>suite(t)<0,dist=(t,i)=>voisin(t)?S.s.ecart-pos(i):pos(i);
 let ser=0,cur=0,essai=null,Q=[],grains=[],hist=[],plate=null,R=6;
 
@@ -208,9 +222,25 @@ function etat(){const E=S.s.ecart,s=vide().map(()=>0),n=vide().map(()=>0);if(!pl
   // Chaque comptage est rangé à sa distance du jalon où est passé le tracteur, puis moyenné
   S.t.forEach((a,t)=>{if(plein(t))for(let i=0;i<NB;i++){const k=voisin(t)?6-i:i;s[k]+=a[i];n[k]++}});
   const d=s.map((x,k)=>x/n[k]);return d.some(x=>x)?{E,p:n[1],d,g:d}:null}
+let essaiFini=null;
+function bilanPales(e,n,bon,largeur){
+  const q=t=>$('rt').textContent=t,ok=n&&n.pc>0&&n.pl>0;essaiFini=null;$('reco').hidden=$('neuf').hidden=true;
+  $('histo').innerHTML=S.h.map((x,i)=>`<li>Essai ${i+1} : petite ${fr(x.pc)}, grande ${fr(x.pl)}, écart moyen ${fr(x.cv*100)} %</li>`).join('');$('histo').hidden=!S.h.length;
+  if(!e)return q('Entre tes chiffres actuels avant l\'essai. Les deux disques doivent être réglés pareil.');
+  if(bon)return q('Garde ce réglage pour cet engrais.');
+  if(e.p<2)return q('Fais aussi le jalon voisin : le conseil chiffré demande les deux passages.');
+  if(!largeur)return q('Le problème ne vient pas de la largeur : garde les pales et vérifie d\'abord la hauteur, l\'aplomb et l\'usure.');
+  if(!ok)return q('Entre le chiffre des deux pales pour avoir un réglage conseillé.');
+  const c=pales(n,S.h,e.E),t=(nom,av,ap)=>`${nom} : ${av===ap?fr(ap)+', ne bouge pas':fr(av)+' → '+fr(ap)}`;
+  if(c.cas==='butee')return q('La grande pale est déjà en bout d\'échelle. Vérifie que les disques et le régime conviennent pour cette largeur.');
+  if(c.cas==='fin')return q('Moins d\'un point d\'écart sur les pales : garde ce réglage et vérifie plutôt la hauteur et l\'aplomb.');
+  if(c.pl===n.pl&&c.pc===n.pc)return q('Les essais se contredisent, mais ce réglage reste le meilleur mesuré. Garde-le et vérifie le vent, le régime et la hauteur.');
+  $('rv').innerHTML=`<div>${t('Grande',n.pl,c.pl)}</div><div>${t('Petite',n.pc,c.pc)}</div>`;$('reco').hidden=false;$('neuf').hidden=!!mien;essaiFini={n,c};
+  q(c.cas==='premier'?'Premier pas prudent : le sens est sûr, l\'ampleur sera mesurée au prochain essai.':c.cas==='appris'?`Calculé sur tes essais : un point de grande pale change la largeur d'environ ${fr(c.pente,1)} m.`:c.cas==='pire'?'C\'est moins bon qu\'à l\'essai précédent : reviens à ce réglage.':'La largeur n\'a pas suivi les pales comme prévu. Reviens au meilleur réglage mesuré, et vérifie le vent, le régime et la hauteur avant de recommencer.')}
 function bilan(){
   const e=etat(),say=$('say'),fix=$('fix');say.className='';fix.textContent='';$('try').hidden=!e;$('more').textContent='';
   for(const i of['rd','ds','cv'])$(i).textContent='–';
+  bilanPales(null);
   if(!e){const n=S.t[0].filter(x=>x===null).length;say.textContent=n===NB?'Photographie tes 7 tapis':n?`Encore ${n} tapis`:'Aucun grain compté';fix.textContent=n?'La vue de dessus se remplit dès que les 7 tapis du premier jalon sont comptés.':'Vérifie les comptages.';return null}
   const{E,p,d,g}=e,m=ecart(d,g,E,1,p),vrai=Math.sqrt(Math.max(0,m.cv**2-m.hasard**2)),c=conseil(d,g,E,p),rr=rayon(d,E),rl=rayon(g,E),t=r=>r===null?'> '+fr(pos(6),1)+' m':fr(r,1)+' m';
   $('rd').textContent=t(rr);
@@ -220,11 +250,12 @@ function bilan(){
   let w=null;
   if(vrai<=.1){say.className='ok';say.textContent='Bien réglé';fix.textContent='La dose est régulière d\'un jalon à l\'autre.'+(e.p<2?'':' Ne touche à rien.')}
   else{const lim=vrai<=.15;say.className=lim?'':'bad';say.textContent=lim?'À la limite':'Réglage à revoir';
-    if(c.w!==E&&m.cv-c.cv>.03){w=c.w;fix.textContent=w>E?`L'engrais ne va pas assez loin et il en manque entre les jalons. Tourne la pale longue vers un chiffre plus grand, par petits pas (cible : ${fr(w,1)} m au lieu de ${fr(E,1)} m).`:`L'engrais part trop loin et se cumule entre les jalons. Tourne la pale longue vers un chiffre plus petit, par petits pas (cible : ${fr(w,1)} m au lieu de ${fr(E,1)} m).`}
+    if(c.w!==E&&m.cv-c.cv>.03){w=c.w;fix.textContent=w>E?`L'engrais ne va pas assez loin et il en manque entre les jalons. Il faut élargir : tourne la grande pale vers un chiffre plus grand.`:`L'engrais part trop loin et se cumule entre les jalons. Il faut resserrer : tourne la grande pale vers un chiffre plus petit.`}
     else fix.textContent='Changer la largeur n\'arrangerait pas grand-chose. Vérifie plutôt la hauteur, l\'aplomb et l\'état des pales.'}
   if(e.p<2)fix.textContent+=' Résultat provisoire : ajoute le jalon voisin pour confirmer.';else if(m.hasard>.1)fix.textContent+=' Peu de grains comptés : ajoute un essai plus loin pour confirmer.';
   if(rr===null)fix.textContent+=' Il reste des grains sur le dernier tapis, le rayon réel est donc plus grand que la mesure.';
   $('best').hidden=!w;$('best').onclick=()=>{essai=w;draw();$('champ').scrollIntoView({block:'start'})};
+  bilanPales(e,{pc:S.s.pc,pl:S.s.pl,eff:E*E/c.w,cv:m.cv,ray:rr},vrai<=.1,w);
   const T=essai??E,x=ecart(d,g,E,T/E,p);$('tw').textContent=fr(T,1)+' m';$('tcv').textContent=`Écart moyen : ${fr(x.cv*100)} %`+(essai&&essai!==E?` au lieu de ${fr(m.cv*100)} %`:'');$('reset').hidden=T===E;
   return{...e,k:T/E,x,rr,rl}}
 
@@ -278,14 +309,16 @@ function draw(){$('ex').hidden=!mien;$('start').textContent=mien?'Revenir à mon
 
 function vue(p){$('photo').hidden=!p;$('home').hidden=p;scrollTo(0,0);if(!p)draw()}
 function debut(){S.t=[vide(),vide()];ser=0;essai=null;store();draw()}
-function champs(){for(const k in REG)$(k).value=S.s[k]}
+function champs(){for(const k of[...Object.keys(REG),'pc','pl'])$(k).value=S.s[k]??''}
+$('neuf').onclick=()=>{if(!essaiFini)return;const{n,c}=essaiFini;S.h.push(n);S.s.pc=c.pc;S.s.pl=c.pl;champs();debut();scrollTo(0,0)};
 function exemple(on){if(on&&!mien){mien=S;S=structuredClone(EXEMPLE)}else if(!on&&mien){S=mien;mien=null}ser=0;essai=null;champs();draw();scrollTo(0,0)}
 function ouvre(i){if(mien)exemple(false);cur=i;$('pt').textContent=`Tapis ${i+1}, à ${fr(pos(i),2)} m du premier jalon`;$('old').textContent=S.t[ser][i]===null?'':`Déjà compté : ${S.t[ser][i]} grains. Un nouveau comptage le remplace.`;$('cadre').hidden=$('out').hidden=true;$('saisie').hidden=false;$('msg').textContent='';$('hand').value='';vue(true)}
 function garde(n){S.t[ser][cur]=n;essai=null;store();const k=suite(ser);if(k>=0)return ouvre(k);if(suite(ser+1<S.t.length?ser+1:ser)>=0)ser++;vue(false)}
 $('add').onclick=()=>{S.t.push(vide(),vide());ser=S.t.length-2;store();draw()};
 $('start').onclick=()=>exemple(!mien);$('next').onclick=()=>{if(mien)exemple(false);ouvre(Math.max(0,suite(ser)))};$('back').onclick=()=>vue(false);
 const bouge=v=>{const E=S.s.ecart;essai=Math.max(E*.6,Math.min(E*1.5,(essai??E)+v));draw()};$('less').onclick=()=>bouge(-.5);$('plus').onclick=()=>bouge(.5);$('reset').onclick=()=>{essai=null;draw()};
-let sure=0;$('wipe').onclick=e=>{if(Date.now()-sure>4000){sure=Date.now();e.target.textContent='Touche encore pour tout effacer';setTimeout(()=>e.target.textContent='Effacer tous les comptages',4000)}else{sure=0;if(mien)exemple(false);debut();scrollTo(0,0)}};
+let sure=0;$('wipe').onclick=e=>{if(Date.now()-sure>4000){sure=Date.now();e.target.textContent='Touche encore pour tout effacer';setTimeout(()=>e.target.textContent='Tout effacer (essais compris)',4000)}else{sure=0;if(mien)exemple(false);S.h=[];debut();scrollTo(0,0)}};
+for(const k of['pc','pl'])$(k).oninput=()=>{const v=parseFloat($(k).value);S.s[k]=v>=+$(k).min&&v<=+$(k).max?v:null;store();draw()};
 for(const k in REG){$(k).oninput=()=>{const v=parseFloat($(k).value);if(v>=parseFloat($(k).min)){S.s[k]=v;essai=null;store();draw()}}}
 $('keep').onclick=()=>{const n=parseInt($('hand').value);if(n>=0)garde(n);else $('msg').textContent='Écris d\'abord le nombre de grains.'};
 
