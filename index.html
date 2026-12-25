@@ -407,11 +407,15 @@ function draw(g){const r=cv.getBoundingClientRect(),q=Math.min(2,devicePixelRati
  for(const[a,b]of tr)for(const m of[-.9,.9]){const z=p=>{const n=Math.hypot(p[2]-p[0],p[3]-p[1])||1,t=.5+m/n;return[p[0]+(p[2]-p[0])*t,p[1]+(p[3]-p[1])*t]};line([z(a),z(b)])}
  /* tournière */
  if(J.hl){const l=off(hlPath(),hlD());cx.strokeStyle='#ff8a1f';cx.lineWidth=3;cx.setLineDash([12,9]);for(const p of l)line(p);cx.setLineDash([])}
- if(J.hl&&ringJal()&&(S.tool==='semis'||wide())&&GT()!=='hl'){cx.strokeStyle='#ffd400';cx.lineWidth=3;for(const l of off(hlPath(),(S.jf-.5)*S.w.semis))line(l)}
+ if(J.hl&&ringJal()&&(S.tool==='semis'||wide())&&(GT()!=='hl'||W()*sc<8)){cx.strokeStyle='#ffd400';cx.lineWidth=3;for(const l of off(hlPath(),(S.jf-.5)*S.w.semis))line(l)}
  /* contours */
  const me=here(),edgeL=(p,cl,a)=>{cx.strokeStyle='#14100c';cx.lineWidth=a?7:5;line(p,cl);cx.strokeStyle='#fff';cx.lineWidth=a?4:2;line(p,cl)};
  for(const p of plots())if(!(J.hl&&J.hl.n0===p.n))edgeL(p.c,true,p===me);
  if(J.hl)edgeL(J.hl.c,true,true);
+ /* jalons de l'intérieur : visibles aussi de loin et pendant les tours de champ */
+ if(J.hl&&ringJal()&&(S.tool==='semis'||wide())&&(GT()==='hl'||W()*sc<8)&&(J.ab||J.cu)){const g0=J.g;if(GT()==='hl')J.g=lineIn();
+  const m=plan(),rf=ref(),f=rf?null:frame();if(m){cx.save();cx.beginPath();for(const l of off(hlPath(),hlD()))face(l);cx.clip();cx.strokeStyle='#ffd400';cx.lineWidth=W()*sc<8?2:3;const u=where(cp,ch).u;
+   for(const k of m.j)for(const l of rf?off(rf,sj(k)):[[at(f,u-R*1.5,sj(k)),at(f,u+R*1.5,sj(k))]])line(l);cx.restore()}J.g=g0}
  /* passages */
  if(g){const rf=ref(),f=rf?null:frame(),cc=where(cp,ch),n=W()*sc<8?-1:Math.min(d3?26:rf?70:400,Math.ceil(R/W())+1),ck=nearest(cc.s),ks=[g.k],cs=cc.c<0?-1:1,pn=plan(),mx=GT()==='hl'?hlN():pn&&wide()?pn.j.length:1e9;let bud=5;
   for(let j=0;j<=n;j++)for(const k of j?[ck-j,ck+j]:[ck])if(k>=1&&k<=mx&&k!==g.k)ks.push(k);
