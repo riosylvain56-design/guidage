@@ -105,7 +105,7 @@ async function charger() {
     const c = new AbortController(), m = setTimeout(() => c.abort(), 15000), r = await fetch(u, { signal: c.signal }).finally(() => clearTimeout(m)); if (!r.ok) throw 0; const d = await r.json();
     if (!d.hourly?.time?.length || !d.daily?.sunrise) throw 0; if (moi !== tour) return;
     data = { hourly: d.hourly, daily: d.daily, timezone: 'Europe/Paris', recu: Date.now(), cle: L.lat + ',' + L.lon }; garder('data', data); etatErr = '';
-  } catch { if (moi !== tour) return; etatErr = 'La météo n’a pas pu être chargée. Vérifie le réseau puis touche Actualiser.'; if (data && data.cle !== L.lat + ',' + L.lon) data = null; }
+  } catch { if (moi !== tour) return; etatErr = 'La météo n’a pas pu être chargée. Vérifie le réseau, ou réessaie un peu plus tard avec Actualiser.'; if (data && data.cle !== L.lat + ',' + L.lon) data = null; }
   $('#maj').disabled = false; $('#maj').textContent = 'Actualiser'; rendre();
 }
 function placer(nom, lat, lon) { lieu = { nom, lat: +(+lat).toFixed(2), lon: +(+lon).toFixed(2) }; garder('lieu', lieu); delete $('#choix').dataset.ouvert; $('#res').innerHTML = ''; heure = null; rendre(); charger(); }
