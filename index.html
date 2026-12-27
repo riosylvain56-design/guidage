@@ -89,7 +89,7 @@ p{margin:0;font-size:15px}.row{display:grid;grid-template-columns:repeat(2,minma
 <div class="row"><button type="button" id="mSim">Simulateur</button><button type="button" id="mGps">GPS réel</button></div><p id="mMsg" role="status"></p></section>
 <section><h2>Chantier</h2><label>Outil<select id="tool"></select></label><label>Largeur de travail (m)<input id="wid" type="number" inputmode="decimal" min="1" max="50" step="0.05"></label>
 <label>Travail à … de la ligne<select id="side"><option value="1">droite</option><option value="-1">gauche</option></select></label>
-<label>Outil derrière l'antenne (m)<input id="rear" type="number" inputmode="decimal" min="0" max="15" step="0.1"></label></section>
+<label>Outil derrière l'antenne (m)<input id="rear" type="number" inputmode="decimal" min="0" max="15" step="0.1"></label><label>Lever et baisser automatiquement<select id="alv"><option value="oui">oui</option><option value="non">non</option></select></label><p>Au bord du champ et à la fourrière, l’appli te prévient et coupe la surface travaillée. Elle ne commande pas le relevage : c’est toi qui lèves l’outil.</p></section>
 <section><h2>Jalonnage</h2><label>Premier passage jalonné<input id="jf" type="number" inputmode="numeric" min="1" max="50"></label><label>Puis tous les … passages<input id="je" type="number" inputmode="numeric" min="1" max="50"></label><p id="jchk"></p></section>
 <section><h2>Application</h2><p id="app"></p><div class="row"><button type="button" id="fs1">Plein écran</button><button type="button" id="inst" hidden>Installer</button></div></section>
 <section><h2>Affichage</h2><label>Un voyant = (cm)<input id="led" type="number" inputmode="numeric" min="1" max="100"></label><label>Anticipation des voyants (s)<input id="ant" type="number" inputmode="decimal" min="0" max="4" step="0.5"></label><label>Vitesse du simulateur<select id="sp"><option value="1">normale</option><option value="4">× 4</option><option value="10">× 10</option></select></label></section>
@@ -124,7 +124,7 @@ const $=i=>document.getElementById(i),fr=(n,d=0)=>n.toFixed(d).replace('.',',');
 const KEY='guidage-v1';
 const T={semis:'Semis',dech:'Déchaumage',engrais:'Engrais',trait:'Traitement'};
 const newJob=()=>({o:null,ab:null,a:null,shift:0,cov:{},m:{},g:'ab',cu:null,hl:null});
-let S={mode:'sim',tool:'semis',w:{semis:3,dech:3,engrais:15,trait:15},side:1,rear:3,jf:3,je:5,led:5,sp:1,zoom:1,job:newJob(),par:[],ilots:[],simP:'',v3:true,th:'',ant:1.5,ht:{},hf:'fin',bs:1};
+let S={mode:'sim',tool:'semis',w:{semis:3,dech:3,engrais:15,trait:15},side:1,rear:3,jf:3,je:5,led:5,sp:1,zoom:1,job:newJob(),par:[],ilots:[],simP:'',v3:true,th:'',ant:1.5,ht:{},hf:'fin',bs:1,alv:true};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o,w:{...S.w,...o.w}}}catch{}
 const wasGps=S.mode==='gps';S.mode='sim';
 let L=120,FW=75,SP=null;
@@ -272,7 +272,7 @@ function keepContour(c,ha){if(!J.o||S.mode!=='gps')return; /* un essai au simula
  if(!n){let i=1;while(S.ilots.some(p=>p.n==='Champ '+i))i++;n='Champ '+i}
  S.ilots=S.ilots.filter(p=>p.n!==n).concat({n,s:Math.round(ha*100)/100,c:g,r:true});if(J.hl)J.hl.n0=n}
 function contour(){const p=S.mode==='sim'&&S.simP?plots().find(p=>p.n===S.simP):here();if(!p)return null;return p}
-let note='',noteT=0;const say=t=>{note=t;noteT=Date.now()+5000};
+let note='',noteT=0;const say=(t,d=5000)=>{note=t;noteT=Date.now()+d};
 
 /* ---- surface travaillée ---- */
 const C=.5;let grid=new Set(),gross=0;
@@ -361,14 +361,24 @@ function onFix(p){const c=p.coords;if(!J.o)J.o=[c.latitude,c.longitude];
  if(c.heading!=null&&!isNaN(c.heading)&&c.speed>.5){const a=c.heading*Math.PI/180;hd=[Math.sin(a),Math.cos(a)];onFix.r=n}
  else if(d>Math.max(1,Math.min(5,acc/2))){hd=[dx/d,dy/d];onFix.r=n}
  v=c.speed!=null?c.speed:pos&&fixT?Math.hypot(n[0]-pos[0],n[1]-pos[1])/Math.max(.2,(now-fixT)/1e3):0;
- pos=n;fixT=now;msg='';rcAdd();const g=guide();paint(g&&g.k)}
+ pos=n;fixT=now;msg='';rcAdd();const g=guide();autoLift(g);paint(g&&g.k)}
+/* L'appli ne commande pas le relevage : elle suit ce que fait le chauffeur. Au passage de la limite elle le prévient et
+   coupe la surface travaillée ; elle ne la relance que si c'est elle qui l'avait coupée, une fois le tracteur dans la ligne. */
+const AL={up:false,on:null,c:null};
+const alOff=()=>{AL.up=false;AL.on=null;AL.c=null};
+function autoLift(g){if(!S.alv||!pos||rc||J.a||S.mode==='sim'&&sim.auto||S.mode==='gps'&&acc>8)return;
+ const t=tool();if(!J.hl&&work){const p=here();if(p)AL.c=p.c}
+ if(!J.hl&&!AL.c)return;
+ const hl=GT()==='hl',on=J.hl&&!hl?inA(t,hd):J.hl?inner(t)+hlD()>-1:inside(t,AL.c),was=AL.on;AL.on=on;
+ if(work){AL.up=false;if(was&&!on){work=false;AL.up=true;say(J.hl&&!hl&&inner(t)+hlD()>=0?'Lève : fin de passage':'Lève : bord du champ',2500);if(hl||!J.hl)beep(3)}}
+ else if(AL.up&&on&&(!g||Math.abs(g.c)>.9&&Math.abs(g.err)<Math.max(1,W()*.3))){work=true;AL.up=false;say('Baisse : début de passage',2500);if(hl||!J.hl)beep(3)}}
 function onErr(e){msg=e.code===1?"Localisation refusée. Dans Claude, elle est bloquée : ouvre l'appli depuis ton propre site en https, puis autorise la position.":'Pas de signal GPS pour le moment.';$('mMsg').textContent=msg}
 async function screenOn(){try{wl=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.mode==='gps')screenOn()});
 function setMode(m){if(m===S.mode)return;
  if(m==='gps'&&!navigator.geolocation){$('mMsg').textContent="Ce navigateur ne donne pas accès à la position.";return}
  if(S.mode==='gps'){S.job=J;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;if(wl)wl.release().catch(()=>{});wl=null}
- S.mode=m;cam=null;rc=null;wasIn=null;work=false;lock=0;msg='';lastJal=null;$('mMsg').textContent='';
+ S.mode=m;cam=null;rc=null;wasIn=null;work=false;alOff();lock=0;msg='';lastJal=null;$('mMsg').textContent='';
  if(m==='gps'){J=S.job;pos=null;v=0;acc=null;fixT=0;onFix.r=null;regrid();watch=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:15000});screenOn()}
  else{J=simJob();simStart(S.tool==='semis'?2:0)}
  fill();save()}
@@ -505,12 +515,12 @@ function ui(g){const gps=S.mode==='gps',lost=gps&&Date.now()-fixT>4000,sem=jalOn
  set('src',(full?"Mémoire pleine : enregistre le chantier et fais une sauvegarde":gps?(msg||(acc==null?'GPS réel':`GPS ± ${fr(acc,acc<1?2:0)} m${acc>.5?' : test seulement':''}`)):'Simulateur · '+T[S.tool].toLowerCase()+' '+fr(W(),W()%1?2:0)+' m')+(me?' · '+me.n+(me.s?' ('+fr(me.s,2)+' ha)':''):''));
  $('man').hidden=gps;$('rec').hidden=!cam;$('sw').hidden=!J.hl||!!rc||!!J.a||!(J.ab||J.cu);set('sw',hl?'Faire l’intérieur':'Faire les tours');$('bi').hidden=$('sw').hidden||!bz;set('bi',bi?'Reprendre droit':'Faire le biais');
  set('b1',rc?(rc.t==='cu'?'Fin de courbe':'Fermer le tour'):J.a?'Point B':gps?(g?'Recaler ici':'Point A'):sim.end?'Recommencer':sim.auto?'Je conduis':'Pilote auto');
- set('work',work?'Outil en travail':'Outil levé');$('work').className=work?'on':'';$('work').setAttribute('aria-pressed',work)}
+ set('work',work?'Outil en travail':AL.up?'Levé (auto)':'Outil levé');$('work').className=work?'on':'';$('work').setAttribute('aria-pressed',work)}
 
 let last=performance.now(),sv=0,acc2=0;
 function loop(t){const dt=Math.min(.25,(t-last)/1e3);acc2+=dt;last=t;
  if(acc2>.045){const d=acc2;acc2=0;let g;
-  if(S.mode==='sim'&&!$('dlg').open&&!$('dj').open&&!$('dl').open){const n=S.sp*Math.ceil(d/.1);for(let i=0;i<n;i++){simStep(d*S.sp/n);rcAdd();g=guide();paint(g&&g.k)}}
+  if(S.mode==='sim'&&!$('dlg').open&&!$('dj').open&&!$('dl').open){const n=S.sp*Math.ceil(d/.1);for(let i=0;i<n;i++){simStep(d*S.sp/n);rcAdd();g=guide();autoLift(g);paint(g&&g.k)}}
   g=guide();draw(g);ui(g);if(t-sv>10000&&S.mode==='gps'){sv=t;save()}}
  requestAnimationFrame(loop)}
 
@@ -525,12 +535,12 @@ $('b1').onclick=()=>{if(rc)return rcStop();
   J.ab={ax:J.a[0],ay:J.a[1],bx:pos[0],by:pos[1],edge:W()/2};J.a=null;J.shift=J.bsh=0;J.g='ab';lock=0;save();return}
  if(S.mode==='sim'){if(sim.end)simStart(0);else if(sim.auto)sim.auto=false;else toAuto();return}
  recal()};
-$('work').onclick=()=>{if(S.mode==='sim'&&sim.auto)sim.auto=false;work=!work;const g=guide();paint(g&&g.k)};
+$('work').onclick=()=>{if(S.mode==='sim'&&sim.auto)sim.auto=false;work=!work;AL.up=false;const g=guide();paint(g&&g.k)};
 for(const[i,s]of[['ml',-1],['mr',1]]){const b=$(i);b.onpointerdown=()=>{sim.auto=false;sim.steer=s};for(const e of['pointerup','pointercancel','pointerleave'])b.addEventListener(e,()=>sim.steer=0);b.oncontextmenu=e=>e.preventDefault()}
 addEventListener('keydown',e=>{if($('dlg').open||$('dj').open||$('dl').open||S.mode!=='sim')return;const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){sim.auto=false;sim.steer=s}});addEventListener('keyup',()=>sim.steer=0);
 const zm=f=>{if(cam){const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,f)}else S.zoom=clampZ(S.zoom*f);save()};$('rec').onclick=()=>{cam=null};$('zi').onclick=()=>zm(1.3);$('zo').onclick=()=>zm(1/1.3);
 $('tool').innerHTML=Object.entries(T).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
-function fill(){for(const[i,x]of[['tool',S.tool],['wid',W()],['side',S.side],['rear',S.rear],['jf',S.jf],['je',S.je],['led',S.led],['ant',S.ant],['hn',J.hl?hlN():defN()],['bs',S.bs],['hf',S.hf],['sp',S.sp]])$(i).value=x;
+function fill(){for(const[i,x]of[['tool',S.tool],['wid',W()],['side',S.side],['rear',S.rear],['jf',S.jf],['je',S.je],['led',S.led],['ant',S.ant],['hn',J.hl?hlN():defN()],['bs',S.bs],['hf',S.hf],['alv',S.alv?'oui':'non'],['sp',S.sp]])$(i).value=x;
  const s=S.w.semis,p=S.w.trait,c=(S.jf-.5)*s,good=Math.abs(c-p/2)<.01&&Math.abs(S.je*s-p)<.01;
  $('jchk').textContent=good?`Cohérent : jalon à ${fr(c,1)} m du bord, puis tous les ${fr(S.je*s,1)} m, pour un pulvé de ${fr(p,1)} m.`:`Attention : jalon à ${fr(c,1)} m du bord puis tous les ${fr(S.je*s,1)} m. Un pulvé de ${fr(p,1)} m demande ${fr(p/2,1)} m puis ${fr(p,1)} m.`;
  const sh=J.ab||ref()?shv():0;$('shm').textContent=Math.abs(sh)>.001?`Ligne décalée de ${fr(Math.abs(sh)*100)} cm.`:'Aucun décalage en cours.';fillG();
@@ -540,12 +550,12 @@ function fill(){for(const[i,x]of[['tool',S.tool],['wid',W()],['side',S.side],['r
  $('spar').replaceChildren(new Option('Terrain de test',''),...S.ilots.map(p=>new Option(p.n+(p.s?' · '+fr(p.s,2)+' ha':''),p.n)));$('spar').value=S.simP;
  $('par').hidden=S.mode!=='gps';
  const l=$('pl');l.textContent='';S.par.forEach((p,i)=>{const d=document.createElement('div'),n=document.createElement('span'),a=document.createElement('button'),b=document.createElement('button');n.textContent=p.n;a.textContent='Ouvrir';b.textContent='Supprimer';b.style.padding='0 4px';a.type=b.type='button';
-  a.onclick=async()=>{if(!await archiveAll())return;J=S.job={...newJob(),o:p.o,ab:p.ab,shift:p.shift||0,g:p.g||'ab',cu:p.cu||null,hl:p.hl||null};S.side=p.side;pos=null;cam=null;fixT=0;onFix.r=null;work=false;regrid();save();fill();$('dl').close()};twice(b,()=>{S.par.splice(i,1);save();fill()});d.append(n,a,b);l.append(d)})}
+  a.onclick=async()=>{if(!await archiveAll())return;J=S.job={...newJob(),o:p.o,ab:p.ab,shift:p.shift||0,g:p.g||'ab',cu:p.cu||null,hl:p.hl||null};S.side=p.side;pos=null;cam=null;fixT=0;onFix.r=null;work=false;alOff();regrid();save();fill();$('dl').close()};twice(b,()=>{S.par.splice(i,1);save();fill()});d.append(n,a,b);l.append(d)})}
 function twice(b,fn){let t;b.onclick=()=>{if(t){clearTimeout(t);t=0;b.textContent=b.dataset.t;fn();return}b.dataset.t=b.textContent;b.textContent='Confirmer ?';t=setTimeout(()=>{t=0;b.textContent=b.dataset.t},3000)}}
 const num=(i,lo,hi,fn)=>$(i).onchange=()=>{const x=parseFloat(String($(i).value).replace(',','.'));if(x>=lo&&x<=hi)fn(x);save();fill()};
-const redo=raz=>{lock=0;if(S.mode==='sim'){const k=raz===true?{}:{g:J.g,cu:J.cu,hl:J.hl};J={...simJob(),...k};simStart(S.tool==='semis'?2:0)}else{work=false;regrid()}};
+const redo=raz=>{lock=0;if(S.mode==='sim'){const k=raz===true?{}:{g:J.g,cu:J.cu,hl:J.hl};J={...simJob(),...k};simStart(S.tool==='semis'?2:0)}else{work=false;alOff();regrid()}};
 $('tool').onchange=()=>{const c=cov();if(c.length&&c[c.length-1])c.push(null);S.tool=$('tool').value;redo();save();fill()};
-num('wid',1,50,x=>{S.w[S.tool]=x;redo()});num('rear',0,15,x=>S.rear=x);num('jf',1,50,x=>S.jf=Math.round(x));num('je',1,50,x=>S.je=Math.round(x));num('ant',0,4,x=>S.ant=x);num('hn',1,12,x=>{S.ht[S.tool]=Math.round(x);if(J.hl)J.hl.d=Math.round(x)*W();lock=0});$('hf').onchange=()=>{S.hf=$('hf').value;if(S.mode==='sim'&&GT()==='hl')simGo(0);save();fill()};$('bs').onchange=()=>{S.bs=+$('bs').value;save()};num('led',1,100,x=>S.led=x);
+num('wid',1,50,x=>{S.w[S.tool]=x;redo()});num('rear',0,15,x=>S.rear=x);num('jf',1,50,x=>S.jf=Math.round(x));num('je',1,50,x=>S.je=Math.round(x));num('ant',0,4,x=>S.ant=x);num('hn',1,12,x=>{S.ht[S.tool]=Math.round(x);if(J.hl)J.hl.d=Math.round(x)*W();lock=0});$('hf').onchange=()=>{S.hf=$('hf').value;if(S.mode==='sim'&&GT()==='hl')simGo(0);save();fill()};$('alv').onchange=()=>{S.alv=$('alv').value==='oui';alOff();save()};$('bs').onchange=()=>{S.bs=+$('bs').value;save()};num('led',1,100,x=>S.led=x);
 $('side').onchange=()=>{S.side=+$('side').value;redo();save()};$('sp').onchange=()=>{S.sp=+$('sp').value;save()};
 $('if').onchange=async()=>{const f=$('if').files[0];if(!f)return;let e='';
  try{{const n=readPlots(await f.text()),r=S.ilots.filter(p=>p.r),k=new Set(r.map(p=>p.n));S.ilots=n.filter(p=>!k.has(p.n)).concat(r)}S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}save();$('if').value='';fill();$('im').textContent='✓ '+$('im').textContent;$('im').scrollIntoView({block:'center'});return}catch(x){e=x.message==='coord'?"Ce fichier n'est pas en latitude et longitude : contours non chargés.":'Fichier illisible : contours non chargés.'}
@@ -563,7 +573,7 @@ function fillG(){const g=GT()==='bi'?'ab':GT(),has={ab:!!J.ab,cu:!!J.cu,hl:!!J.h
  $('hm').textContent=J.hl?`Contour en place${J.hl.n0?' : '+J.hl.n0:''}, ${fr(hlPath().ar/1e4,2)} ha, ${J.hl.r?'relevé au champ':'tiré de la PAC, à 1 ou 2 m près'}.`:c&&!c.r?'Le contour PAC est précis à 1 ou 2 m. Pour travailler au bord, fais plutôt le tour une fois.':'Fais une fois le tour, outil au ras du bord : l’appli garde le contour et calcule les tours.';$('hm').textContent+=jalTxt()}
 function jalTxt(){if(S.tool!=='semis'&&!wide())return'';if(!J.hl)return S.tool==='semis'?` Au semis, ${S.je} tours : le tour ${S.jf} porte le jalon, à ${fr((S.jf-.5)*S.w.semis,1)} m de tous les bords.`:'';return ringJal()?` Jalon au tour ${S.jf} du semis, à ${fr((S.jf-.5)*S.w.semis,1)} m de tous les bords.`:` Pas de jalon sur le tour : il faut au moins ${S.jf} tours de semis.`}
 const lineIn=()=>J.g0==='cu'&&J.cu?'cu':J.ab?'ab':J.cu?'cu':'ab';
-function setGuide(t){J.g=t;if(t!=='hl')J.g0=t;lock=0;wasIn=null;J.a=null;cam=null;if(S.mode==='sim')simGo(0);save();fill()}
+function setGuide(t){AL.on=null;J.g=t;if(t!=='hl')J.g0=t;lock=0;wasIn=null;J.a=null;cam=null;if(S.mode==='sim')simGo(0);save();fill()}
 const pick=t=>{tab=t;const ok={ab:J.ab,cu:J.cu,hl:J.hl}[t];if(ok){setGuide(t);$('gm').textContent='✓ Tu suis maintenant : '+{ab:'la ligne droite',cu:'la courbe',hl:'les tours de champ'}[t]}else{fillG();$('gm').textContent={ab:'Pas encore de ligne droite.',cu:'Pas encore de courbe.',hl:'Pas encore de tour de champ.'}[t]}};
 $('gAb').onclick=()=>pick('ab');$('gCu').onclick=()=>pick('cu');$('gHl').onclick=()=>pick('hl');
 $('sw').onclick=()=>setGuide(GT()==='hl'?lineIn():'hl');$('bi').onclick=()=>setGuide(GT()==='bi'?'ab':'bi');
@@ -594,10 +604,10 @@ async function archive(tool){const c=(J.cov[tool]||[]).slice(),m={...(J.m||{})[t
  const h={id,d:m.d||Date.now(),e:Date.now(),n:m.n||'Sans parcelle',t:tool,w:S.w[tool],ha:net/1e4,db:Math.max(0,tot-net)/net*100,sec:m.sec||0,prod:m.prod||'',dose:m.dose||'',note:m.note||'',sim:isSim};
  const g={id,c,o:J.o,ab:J.ab,shift:J.shift,side:S.side,g:J.g,cu:J.cu,hl:J.hl,pk:isSim?{p:S.simP,rev:!!sim.rev,k:sim.t<0?sim.k:sim.k+1,u:sim.t<0&&!sim.turn?sim.u:0}:null};
  await tx('readwrite',(a,b)=>{a.put(h);b.put(g)});J.cov[tool]=[];if(J.m)delete J.m[tool];if(tool===S.tool)regrid();save();await loadH();return h}
-async function archiveAll(){if(S.mode!=='gps')return true;work=false;try{for(const t of Object.keys(J.cov))await archive(t);return true}catch{msg="Enregistrement impossible : rien n'a été effacé";return false}}
+async function archiveAll(){if(S.mode!=='gps')return true;work=false;alOff();try{for(const t of Object.keys(J.cov))await archive(t);return true}catch{msg="Enregistrement impossible : rien n'a été effacé";return false}}
 async function resume(h){if(h.sim){if(S.mode!=='sim')setMode('sim')}else{if(S.mode!=='gps')setMode('gps');if(S.mode!=='gps'){$('jm').textContent=$('mMsg').textContent;return}if(!await archiveAll()){$('jm').textContent=msg;return}}
  h=H.find(x=>x.id===h.id)||h;const g=await tx('readonly',(a,b)=>b.get(h.id));if(!g)throw 0;const m={[h.t]:{id:h.id,d:h.d,sec:h.sec,n:h.n,prod:h.prod,dose:h.dose,note:h.note}};
- S.tool=h.t;S.w[h.t]=h.w;S.side=g.side;work=false;lock=0;cam=null;
+ S.tool=h.t;S.w[h.t]=h.w;S.side=g.side;work=false;alOff();lock=0;cam=null;
  if(h.sim){S.simP=g.pk.p;J=simJob();J.ab=g.ab;J.g=g.g||'ab';J.cu=g.cu||null;J.hl=g.hl||null;sim={...newSim(),k:Math.min(g.pk.k,rows()),u:g.pk.u,rev:!!g.pk.rev}}
  else{J=S.job={...newJob(),o:g.o,ab:g.ab,g:g.g||'ab',cu:g.cu||null,hl:g.hl||null};pos=null;fixT=0;onFix.r=null}
  J.shift=g.shift;J.cov={[h.t]:g.c.concat(null)};J.m=m;if(h.sim)simStep(.01);regrid();save();fill();$('dj').close()}
@@ -614,7 +624,7 @@ function fillJ(){const m=(J.m||{})[S.tool]||{},q=here();$('jn').value=m.n||(q?q.
 const keepJ=()=>{const m=meta();m.n=$('jn').value.trim();m.prod=$('jp').value.trim();m.dose=$('jd').value.trim();m.note=$('jo').value.trim();save()};
 for(const i of['jn','jp','jd','jo'])$(i).onchange=keepJ;
 $('jb').onclick=async()=>{$('jm').textContent='';try{await loadH()}catch{$('jm').textContent="Ce navigateur bloque l'enregistrement : l'historique ne marchera pas."}fillJ();$('dj').showModal()};
-$('jend').onclick=async()=>{keepJ();work=false;try{const h=await archive(S.tool);if(!h){$('jm').textContent="Rien à enregistrer : la surface travaillée est presque nulle.";return}
+$('jend').onclick=async()=>{keepJ();work=false;alOff();try{const h=await archive(S.tool);if(!h){$('jm').textContent="Rien à enregistrer : la surface travaillée est presque nulle.";return}
   if(S.mode==='sim')simStart(0);fillJ();$('jm').textContent=`✓ Enregistré : ${fr(h.ha,2)} ha, ${h.n}.`;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch{$('jm').textContent="Enregistrement impossible : le chantier reste en cours, rien n'est perdu."}};
 $('jf2').onchange=listH;
 function give(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2e4)}
