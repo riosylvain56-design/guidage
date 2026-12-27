@@ -86,10 +86,10 @@ p{margin:0;font-size:15px}.row{display:grid;grid-template-columns:repeat(2,minma
 </style>
 <dialog id="dlg" aria-labelledby="dt"><form method="dialog">
 <section><h1 id="dt" style="font-size:32px">Réglages</h1>
-<div class="row"><button type="button" id="mSim">Simulateur</button><button type="button" id="mGps">GPS réel</button></div><p id="mMsg" role="status"></p></section>
+<div class="row"><button type="button" id="mSim">Simulateur</button><button type="button" id="mGps">GPS réel</button></div><p id="mMsg" role="status"></p><button type="button" id="gt" style="width:100%">Tester la précision du GPS</button><p id="gtm" role="status" style="white-space:pre-line"></p></section>
 <section><h2>Chantier</h2><label>Outil<select id="tool"></select></label><label>Largeur de travail (m)<input id="wid" type="number" inputmode="decimal" min="1" max="50" step="0.05"></label>
 <label>Travail à … de la ligne<select id="side"><option value="1">droite</option><option value="-1">gauche</option></select></label>
-<label>Outil derrière l'antenne (m)<input id="rear" type="number" inputmode="decimal" min="0" max="15" step="0.1"></label><label>Lever et baisser automatiquement<select id="alv"><option value="oui">oui</option><option value="non">non</option></select></label><p>Au bord du champ et à la fourrière, l’appli te prévient et coupe la surface travaillée. Elle ne commande pas le relevage : c’est toi qui lèves l’outil.</p></section>
+<label>Outil derrière l'antenne (m)<input id="rear" type="number" inputmode="decimal" min="0" max="15" step="0.1"></label><label>Fourrière automatique<select id="foa"><option value="oui">oui</option><option value="non">non</option></select></label><label>Largeur de la fourrière (m)<input id="fa" type="number" inputmode="decimal" min="1" max="60" step="0.5"></label><p id="fh"></p><label>Lever et baisser automatiquement<select id="alv"><option value="oui">oui</option><option value="non">non</option></select></label><p>Au bord du champ et à la fourrière, l’appli te prévient et coupe la surface travaillée. Elle ne commande pas le relevage : c’est toi qui lèves l’outil.</p></section>
 <section><h2>Jalonnage</h2><label>Premier passage jalonné<input id="jf" type="number" inputmode="numeric" min="1" max="50"></label><label>Puis tous les … passages<input id="je" type="number" inputmode="numeric" min="1" max="50"></label><p id="jchk"></p></section>
 <section><h2>Application</h2><p id="app"></p><div class="row"><button type="button" id="fs1">Plein écran</button><button type="button" id="inst" hidden>Installer</button></div></section>
 <section><h2>Affichage</h2><label>Un voyant = (cm)<input id="led" type="number" inputmode="numeric" min="1" max="100"></label><label>Anticipation des voyants (s)<input id="ant" type="number" inputmode="decimal" min="0" max="4" step="0.5"></label><label>Vitesse du simulateur<select id="sp"><option value="1">normale</option><option value="4">× 4</option><option value="10">× 10</option></select></label></section>
@@ -124,7 +124,7 @@ const $=i=>document.getElementById(i),fr=(n,d=0)=>n.toFixed(d).replace('.',',');
 const KEY='guidage-v1';
 const T={semis:'Semis',dech:'Déchaumage',engrais:'Engrais',trait:'Traitement'};
 const newJob=()=>({o:null,ab:null,a:null,shift:0,cov:{},m:{},g:'ab',cu:null,hl:null});
-let S={mode:'sim',tool:'semis',w:{semis:3,dech:3,engrais:15,trait:15},side:1,rear:3,jf:3,je:5,led:5,sp:1,zoom:1,job:newJob(),par:[],ilots:[],simP:'',v3:true,th:'',ant:1.5,ht:{},hf:'fin',bs:1,alv:true};
+let S={mode:'sim',tool:'semis',w:{semis:3,dech:3,engrais:15,trait:15},side:1,rear:3,jf:3,je:5,led:5,sp:1,zoom:1,job:newJob(),par:[],ilots:[],simP:'',v3:true,th:'',ant:1.5,ht:{},hf:'fin',bs:1,alv:true,fo:true,fa:15};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o,w:{...S.w,...o.w}}}catch{}
 const wasGps=S.mode==='gps';S.mode='sim';
 let L=120,FW=75,SP=null;
@@ -156,6 +156,14 @@ function frame(){const a=J.ab;if(!a)return null;const l=Math.hypot(a.bx-a.ax,a.b
 /* tournière : largeur en mètres, commune à tous les outils */
 const hlD=()=>J.hl.d||J.hl.n*W(),hlN=()=>Math.max(1,Math.round(hlD()/W()));
 const defN=()=>S.ht[S.tool]||(S.tool==='semis'?S.je:W()>=10?1:2);
+/* largeur de fourrière choisie dans les réglages ; à défaut, un nombre de tours selon l'outil */
+const hlDef=()=>S.fa||defN()*W();
+/* parcelle connue : sa fourrière se met en place toute seule. Un contour relevé au champ remplace celui de la PAC. */
+function autoCt(){if(!S.fo||rc||J.a)return false;const p=contour();if(!p||J.noct===p.n)return false;
+ if(J.hl&&(!J.hl.auto||J.hl.n0===p.n||Object.values(J.cov).some(c=>c.length)))return false;
+ J.hl={c:p.c.map(q=>[...q]),d:hlDef(),sh:0,r:!!p.r,n0:p.n,auto:true};
+ if(S.hf==='debut')J.g='hl';else{if(J.g==='hl'||J.g==='bi')J.g='ab';if(GT()==='ab'&&biais())J.g='bi'}
+ lock=0;wasIn=null;AL.on=null;save();return true}
 const pulv=()=>S.je*S.w.semis,wide=()=>Math.abs(W()-pulv())<.01&&S.tool!=='semis';
 const ringJal=()=>J.hl&&hlD()>=(S.jf-.01)*S.w.semis; /* le tour jalonné existe */
 const sj=k=>(k-.5)*S.w.semis-edge()+shv();
@@ -264,7 +272,7 @@ function rcStop(){const r=rc,len=rcLen();
  if(r.t==='cu'){if(len<20){if(sure(r,'Courbe trop courte (moins de 20 m) : appuie encore pour annuler')){rc=null;say('Courbe annulée')}return}rc=null;J.cu={p:thin(soft(r.p),.03),edge:W()/2,sh:0};J.g='cu';say('✓ Courbe enregistrée')}
  else{const c=r.p.length>7?thin(r.p.concat([r.p[0]]),.05):null,z=c&&mkPath(c,true);if(!c||z.ar<300){if(sure(r,'Tour trop court : appuie encore pour annuler')){rc=null;say('Tour annulé')}return}
   if(rcGap()>30&&!sure(r,`Départ encore à ${fr(rcGap())} m : appuie encore pour fermer en ligne droite`))return;rc=null;
-  J.hl={c,d:defN()*W(),sh:0,r:true};if(S.hf==='debut')J.g='hl';else{if(J.g==='hl')J.g='ab';if(J.g==='ab'&&biais())J.g='bi'}keepContour(c,z.ar/1e4);say(`✓ Contour enregistré : ${fr(z.ar/1e4,2)} ha`)}
+  J.hl={c,d:hlDef(),sh:0,r:true};if(S.hf==='debut')J.g='hl';else{if(J.g==='hl')J.g='ab';if(J.g==='ab'&&biais())J.g='bi'}keepContour(c,z.ar/1e4);say(`✓ Contour enregistré : ${fr(z.ar/1e4,2)} ha`)}
  lock=0;save();fill()}
 function keepContour(c,ha){if(!J.o||S.mode!=='gps')return; /* un essai au simulateur ne touche pas aux vraies parcelles */
  const k=111320*Math.cos(J.o[0]*Math.PI/180),g=c.map(q=>[+(J.o[1]+q[0]/k).toFixed(8),+(J.o[0]+q[1]/111320).toFixed(8)]);
@@ -345,7 +353,7 @@ function simStep(dt){v=8/3.6;const D=v*dt;
   hd=[(f.dx*da+f.rx*ds)/n,(f.dy*da+f.ry*ds)/n];
   if(t>=1){sim.k++;sim.u=0;sim.t=-1}}}
 const newSim=()=>({k:first(),u:0,t:-1,auto:true,steer:0,end:false,rev:false,r:null,turn:null});
-function simStart(ahead){cam=null;run=[];J.m={};rc=null;J.cov[S.tool]=[];simGo(ahead)}
+function simStart(ahead){cam=null;run=[];J.m={};rc=null;J.cov[S.tool]=[];autoCt();simGo(ahead)}
 function simGo(ahead){grid=new Set();gross=0;regrid();lock=0;work=false;sim=newSim();
  simStep(.01);let n=0;while(n++<4000&&(sim.k<=ahead||sim.u<40)&&!sim.end){simStep(.3);const g=guide();paint(g&&g.k)}}
 function toAuto(){const g=guide();sim=newSim();if(!g)return;sim.k=Math.min(g.k,rows());
@@ -361,7 +369,7 @@ function onFix(p){const c=p.coords;if(!J.o)J.o=[c.latitude,c.longitude];
  if(c.heading!=null&&!isNaN(c.heading)&&c.speed>.5){const a=c.heading*Math.PI/180;hd=[Math.sin(a),Math.cos(a)];onFix.r=n}
  else if(d>Math.max(1,Math.min(5,acc/2))){hd=[dx/d,dy/d];onFix.r=n}
  v=c.speed!=null?c.speed:pos&&fixT?Math.hypot(n[0]-pos[0],n[1]-pos[1])/Math.max(.2,(now-fixT)/1e3):0;
- pos=n;fixT=now;msg='';rcAdd();const g=guide();autoLift(g);paint(g&&g.k)}
+ pos=n;fixT=now;msg='';rcAdd();if(!(acc>20)&&autoCt())say(`Fourrière de ${fr(J.hl.d,J.hl.d%1?1:0)} m en place : ${J.hl.n0}`);const g=guide();autoLift(g);paint(g&&g.k)}
 /* L'appli ne commande pas le relevage : elle suit ce que fait le chauffeur. Au passage de la limite elle le prévient et
    coupe la surface travaillée ; elle ne la relance que si c'est elle qui l'avait coupée, une fois le tracteur dans la ligne. */
 const AL={up:false,on:null,c:null};
@@ -540,22 +548,22 @@ for(const[i,s]of[['ml',-1],['mr',1]]){const b=$(i);b.onpointerdown=()=>{sim.auto
 addEventListener('keydown',e=>{if($('dlg').open||$('dj').open||$('dl').open||S.mode!=='sim')return;const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){sim.auto=false;sim.steer=s}});addEventListener('keyup',()=>sim.steer=0);
 const zm=f=>{if(cam){const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,f)}else S.zoom=clampZ(S.zoom*f);save()};$('rec').onclick=()=>{cam=null};$('zi').onclick=()=>zm(1.3);$('zo').onclick=()=>zm(1/1.3);
 $('tool').innerHTML=Object.entries(T).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
-function fill(){for(const[i,x]of[['tool',S.tool],['wid',W()],['side',S.side],['rear',S.rear],['jf',S.jf],['je',S.je],['led',S.led],['ant',S.ant],['hn',J.hl?hlN():defN()],['bs',S.bs],['hf',S.hf],['alv',S.alv?'oui':'non'],['sp',S.sp]])$(i).value=x;
+function fill(){for(const[i,x]of[['tool',S.tool],['wid',W()],['side',S.side],['rear',S.rear],['jf',S.jf],['je',S.je],['led',S.led],['ant',S.ant],['hn',J.hl?hlN():Math.max(1,Math.round(hlDef()/W()))],['foa',S.fo?'oui':'non'],['fa',S.fa||hlDef()],['bs',S.bs],['hf',S.hf],['alv',S.alv?'oui':'non'],['sp',S.sp]])$(i).value=x;
  const s=S.w.semis,p=S.w.trait,c=(S.jf-.5)*s,good=Math.abs(c-p/2)<.01&&Math.abs(S.je*s-p)<.01;
  $('jchk').textContent=good?`Cohérent : jalon à ${fr(c,1)} m du bord, puis tous les ${fr(S.je*s,1)} m, pour un pulvé de ${fr(p,1)} m.`:`Attention : jalon à ${fr(c,1)} m du bord puis tous les ${fr(S.je*s,1)} m. Un pulvé de ${fr(p,1)} m demande ${fr(p/2,1)} m puis ${fr(p,1)} m.`;
  const sh=J.ab||ref()?shv():0;$('shm').textContent=Math.abs(sh)>.001?`Ligne décalée de ${fr(Math.abs(sh)*100)} cm.`:'Aucun décalage en cours.';fillG();
  $('mSim').setAttribute('aria-pressed',S.mode==='sim');$('mGps').setAttribute('aria-pressed',S.mode==='gps');
  for(const[i,m]of[['mSim','sim'],['mGps','gps']])$(i).style.cssText=S.mode===m?'background:var(--done);color:#fff':'';
  $('im').textContent=S.ilots.length?`${S.ilots.length} contours chargés, précis à 1 ou 2 m. Ferme les réglages pour les voir (boutons + et − pour zoomer).`:'Aucun contour chargé.';$('ix').hidden=!S.ilots.length;$('spl').hidden=!S.ilots.length||S.mode!=='sim';
- $('spar').replaceChildren(new Option('Terrain de test',''),...S.ilots.map(p=>new Option(p.n+(p.s?' · '+fr(p.s,2)+' ha':''),p.n)));$('spar').value=S.simP;
+ $('spar').replaceChildren(new Option('Terrain de test',''),...S.ilots.map(p=>new Option(p.n+(p.s?' · '+fr(p.s,2)+' ha':''),p.n)));$('spar').value=S.simP;{const d=hlDef(),n=Math.max(1,Math.round(d/W())),r=d/W();$('fh').textContent=(S.ilots.length?'Dans une parcelle connue, elle se met en place sans faire le tour. Un contour PAC est précis à 1 ou 2 m : garde l’œil sur le bord.':'Importe d’abord tes contours de parcelles.')+(Math.abs(r-Math.round(r))>.01?` Attention : ${fr(d,1)} m ne fait pas un nombre entier de passages de ${fr(W(),1)} m.`:` Soit ${n} tour${n>1?'s':''} de ${fr(W(),W()%1?1:0)} m.`)+(S.tool==='semis'?d>=(S.jf-.01)*S.w.semis?` Jalon à ${fr((S.jf-.5)*S.w.semis,1)} m du bord.`:' Trop étroite pour porter un jalon.':'')}
  $('par').hidden=S.mode!=='gps';
  const l=$('pl');l.textContent='';S.par.forEach((p,i)=>{const d=document.createElement('div'),n=document.createElement('span'),a=document.createElement('button'),b=document.createElement('button');n.textContent=p.n;a.textContent='Ouvrir';b.textContent='Supprimer';b.style.padding='0 4px';a.type=b.type='button';
   a.onclick=async()=>{if(!await archiveAll())return;J=S.job={...newJob(),o:p.o,ab:p.ab,shift:p.shift||0,g:p.g||'ab',cu:p.cu||null,hl:p.hl||null};S.side=p.side;pos=null;cam=null;fixT=0;onFix.r=null;work=false;alOff();regrid();save();fill();$('dl').close()};twice(b,()=>{S.par.splice(i,1);save();fill()});d.append(n,a,b);l.append(d)})}
 function twice(b,fn){let t;b.onclick=()=>{if(t){clearTimeout(t);t=0;b.textContent=b.dataset.t;fn();return}b.dataset.t=b.textContent;b.textContent='Confirmer ?';t=setTimeout(()=>{t=0;b.textContent=b.dataset.t},3000)}}
 const num=(i,lo,hi,fn)=>$(i).onchange=()=>{const x=parseFloat(String($(i).value).replace(',','.'));if(x>=lo&&x<=hi)fn(x);save();fill()};
-const redo=raz=>{lock=0;if(S.mode==='sim'){const k=raz===true?{}:{g:J.g,cu:J.cu,hl:J.hl};J={...simJob(),...k};simStart(S.tool==='semis'?2:0)}else{work=false;alOff();regrid()}};
+const redo=raz=>{lock=0;if(S.mode==='sim'){const k=raz===true?{}:{g:J.g,cu:J.cu,hl:J.hl,noct:J.noct};J={...simJob(),...k};simStart(S.tool==='semis'?2:0)}else{work=false;alOff();regrid()}};
 $('tool').onchange=()=>{const c=cov();if(c.length&&c[c.length-1])c.push(null);S.tool=$('tool').value;redo();save();fill()};
-num('wid',1,50,x=>{S.w[S.tool]=x;redo()});num('rear',0,15,x=>S.rear=x);num('jf',1,50,x=>S.jf=Math.round(x));num('je',1,50,x=>S.je=Math.round(x));num('ant',0,4,x=>S.ant=x);num('hn',1,12,x=>{S.ht[S.tool]=Math.round(x);if(J.hl)J.hl.d=Math.round(x)*W();lock=0});$('hf').onchange=()=>{S.hf=$('hf').value;if(S.mode==='sim'&&GT()==='hl')simGo(0);save();fill()};$('alv').onchange=()=>{S.alv=$('alv').value==='oui';alOff();save()};$('bs').onchange=()=>{S.bs=+$('bs').value;save()};num('led',1,100,x=>S.led=x);
+num('wid',1,50,x=>{S.w[S.tool]=x;redo()});num('rear',0,15,x=>S.rear=x);num('jf',1,50,x=>S.jf=Math.round(x));num('je',1,50,x=>S.je=Math.round(x));num('ant',0,4,x=>S.ant=x);num('hn',1,12,x=>{S.ht[S.tool]=Math.round(x);S.fa=Math.round(x)*W();if(J.hl)J.hl.d=S.fa;lock=0});$('hf').onchange=()=>{S.hf=$('hf').value;if(S.mode==='sim'&&GT()==='hl')simGo(0);save();fill()};num('fa',1,60,x=>{S.fa=x;if(J.hl)J.hl.d=x;lock=0;if(S.mode==='sim'&&J.hl)simGo(0)});$('foa').onchange=()=>{S.fo=$('foa').value==='oui';if(S.fo){J.noct=null;if(S.mode==='sim')redo()}save();fill()};$('alv').onchange=()=>{S.alv=$('alv').value==='oui';alOff();save()};$('bs').onchange=()=>{S.bs=+$('bs').value;save()};num('led',1,100,x=>S.led=x);
 $('side').onchange=()=>{S.side=+$('side').value;redo();save()};$('sp').onchange=()=>{S.sp=+$('sp').value;save()};
 $('if').onchange=async()=>{const f=$('if').files[0];if(!f)return;let e='';
  try{{const n=readPlots(await f.text()),r=S.ilots.filter(p=>p.r),k=new Set(r.map(p=>p.n));S.ilots=n.filter(p=>!k.has(p.n)).concat(r)}S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}save();$('if').value='';fill();$('im').textContent='✓ '+$('im').textContent;$('im').scrollIntoView({block:'center'});return}catch(x){e=x.message==='coord'?"Ce fichier n'est pas en latitude et longitude : contours non chargés.":'Fichier illisible : contours non chargés.'}
@@ -563,6 +571,26 @@ $('if').onchange=async()=>{const f=$('if').files[0];if(!f)return;let e='';
 twice($('ix'),()=>{S.ilots=[];S.simP='';if(S.mode==='sim'){S.zoom=1;redo(true)}save();fill()});
 $('spar').onchange=()=>{S.simP=$('spar').value;redo(true);save()};
 $('set').onclick=()=>{fill();$('dlg').showModal()};$('mSim').onclick=()=>setMode('sim');$('mGps').onclick=()=>setMode('gps');
+/* test du GPS : une minute sur un repère, on s'éloigne, on revient. L'écart au retour dit ce que vaut vraiment la position. */
+{const T={w:null,st:0,p:[],m:null,a:null,t0:0,tk:null},med=a=>[...a].sort((x,y)=>x-y)[a.length>>1],msg=t=>$('gtm').textContent=t,btn=t=>$('gt').textContent=t;
+ const mt=q=>[(q[0]-T.m[0])*M*Math.cos(T.m[1]*Math.PI/180),(q[1]-T.m[1])*M];
+ const stop=()=>{if(T.w!=null)navigator.geolocation.clearWatch(T.w);T.w=null;clearInterval(T.tk);T.st=0;btn('Refaire le test du GPS')};
+ const D=()=>window.GTD||[60,20];
+ const tick=()=>{const s=(Date.now()-T.t0)/1e3,A=T.p.length?med(T.p.map(q=>q[2])):null,ac=A==null?'en attente du GPS':'précision annoncée ± '+fr(A,A<1?2:0)+' m';
+  if(T.st===1){const r=Math.ceil(D()[0]-s);if(r>0)return msg(`1. Reste immobile sur ton repère, dehors, ciel dégagé : ${r} s\n${ac}`);
+   if(T.p.length<3){stop();return msg('Pas assez de positions reçues. Vérifie que la localisation est activée et réessaie dehors.')}
+   T.m=[med(T.p.map(q=>q[0])),med(T.p.map(q=>q[1]))];T.a=A;T.d=Math.max(...T.p.map(q=>Math.hypot(...mt(q))));T.st=2;btn('Je suis revenu sur le repère');
+   return msg('2. Marche 2 ou 3 minutes, à 50 m au moins, puis reviens exactement sur le repère et appuie sur le bouton.')}
+  if(T.st===3){const r=Math.ceil(D()[1]-s);if(r>0)return msg(`3. Ne bouge plus : ${r} s\n${ac}`);
+   if(T.p.length<3){stop();return msg('Pas assez de positions reçues au retour. Refais le test.')}
+   const e=Math.hypot(...mt([med(T.p.map(q=>q[0])),med(T.p.map(q=>q[1]))])),n=T.p.length;stop();
+   msg(`Résultat\nÉcart au retour sur le repère : ${fr(e,e<1?2:1)} m\nPrécision annoncée : ± ${fr(T.a,T.a<1?2:1)} m\nDérive sans bouger : ${fr(T.d,T.d<1?2:1)} m\n`+(e<=.1&&T.a<=.1?'Suffisant pour le semis et les jalons, si un deuxième essai donne pareil.':e<=.5&&T.a<=1?'Utilisable pour l’engrais et le déchaumage avec recouvrement. Pas pour jalonner au semis.':'Trop imprécis pour guider : bon pour repérer la parcelle et compter les hectares. Il faudra un récepteur RTK.'))}};
+ $('gt').onclick=()=>{if(T.st===2){T.st=3;T.p=[];T.t0=Date.now();btn('Mesure en cours, toucher pour arrêter');return tick()}
+  if(T.st){stop();return msg('Test arrêté.')}
+  if(!navigator.geolocation)return msg("Ce navigateur ne donne pas accès à la position.");
+  T.st=1;T.p=[];T.t0=Date.now();btn('Mesure en cours, toucher pour arrêter');screenOn();
+  T.w=navigator.geolocation.watchPosition(g=>{const c=g.coords;T.p.push([c.longitude,c.latitude,c.accuracy])},e=>{if(e.code===1){stop();msg('Localisation refusée. Autorise-la pour ce site dans les réglages de Chrome, puis recommence.')}},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  clearInterval(T.tk);T.tk=setInterval(tick,500);tick()}}
 $('shift').onclick=recal;$('unshift').onclick=()=>{setSh(0);save();fill()};
 twice($('clr'),()=>{J.cov[S.tool]=[];if(J.m)delete J.m[S.tool];regrid();save()});
 /* ---- choix de la ligne ---- */
@@ -581,8 +609,8 @@ $('gl').onclick=()=>{tab=GT()==='bi'?'ab':GT();$('gm').textContent='';fill();con
 const manual=()=>{if(S.mode==='sim'){sim.auto=false;sim.end=false}};
 $('newab').onclick=()=>{J.ab=J.a=null;J.shift=J.bsh=0;J.g=J.g0='ab';lock=0;manual();save();$('dl').close()};
 $('newcu').onclick=()=>{rcStart('cu');manual();$('dl').close()};$('newct').onclick=()=>{rcStart('ct');manual();$('dl').close()};
-$('usect').onclick=()=>{const p=contour();if(!p)return;J.hl={c:p.c.map(q=>[...q]),d:defN()*W(),sh:0,r:!!p.r,n0:p.n};if(S.hf==='debut'){setGuide('hl');$('gm').textContent='✓ Tu suis maintenant : les tours de champ'}else{setGuide(J.g==='hl'?lineIn():J.g||'ab');if(GT()==='ab'&&biais())setGuide('bi');$('gm').textContent=GT()==='bi'?'✓ Contour en place. Commence par le coin en biais, puis « Reprendre droit », puis « Faire les tours ».':J.ab||J.cu?'✓ Contour en place. Fais l’intérieur, puis appuie sur « Faire les tours ».':'✓ Contour en place. Crée maintenant ta ligne droite ou ta courbe.'}};
-$('nohl').onclick=()=>{J.hl=null;setGuide(J.g==='hl'?lineIn():J.g)};
+$('usect').onclick=()=>{const p=contour();if(!p)return;J.hl={c:p.c.map(q=>[...q]),d:hlDef(),sh:0,r:!!p.r,n0:p.n};J.noct=null;if(S.hf==='debut'){setGuide('hl');$('gm').textContent='✓ Tu suis maintenant : les tours de champ'}else{setGuide(J.g==='hl'?lineIn():J.g||'ab');if(GT()==='ab'&&biais())setGuide('bi');$('gm').textContent=GT()==='bi'?'✓ Contour en place. Commence par le coin en biais, puis « Reprendre droit », puis « Faire les tours ».':J.ab||J.cu?'✓ Contour en place. Fais l’intérieur, puis appuie sur « Faire les tours ».':'✓ Contour en place. Crée maintenant ta ligne droite ou ta courbe.'}};
+$('nohl').onclick=()=>{const p=contour();J.noct=p?p.n:J.hl&&J.hl.n0;J.hl=null;setGuide(J.g==='hl'?lineIn():J.g)};
 $('excu').onclick=()=>{const f=frame()||(J.ab=simJob().ab,frame()),p=[];for(let i=0;i<=40;i++)p.push(at(f,L*i/40,10+7*Math.sin(i/40*Math.PI*1.5)));J.cu={p,edge:W()/2,sh:0};setGuide('cu');$('dl').close()};
 twice($('clr'),()=>{J.cov[S.tool]=[];if(J.m)delete J.m[S.tool];regrid();save();fillJ()});
 /* ---- vue ---- */
