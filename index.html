@@ -559,7 +559,9 @@ function fill(){for(const[i,x]of[['tool',S.tool],['wid',W()],['side',S.side],['r
  $('par').hidden=S.mode!=='gps';
  const l=$('pl');l.textContent='';S.par.forEach((p,i)=>{const d=document.createElement('div'),n=document.createElement('span'),a=document.createElement('button'),b=document.createElement('button');n.textContent=p.n;a.textContent='Ouvrir';b.textContent='Supprimer';b.style.padding='0 4px';a.type=b.type='button';
   a.onclick=async()=>{if(!await archiveAll())return;J=S.job={...newJob(),o:p.o,ab:p.ab,shift:p.shift||0,g:p.g||'ab',cu:p.cu||null,hl:p.hl||null};S.side=p.side;pos=null;cam=null;fixT=0;onFix.r=null;work=false;alOff();regrid();save();fill();$('dl').close()};twice(b,()=>{S.par.splice(i,1);save();fill()});d.append(n,a,b);l.append(d)})}
-function twice(b,fn){let t;b.onclick=()=>{if(t){clearTimeout(t);t=0;b.textContent=b.dataset.t;fn();return}b.dataset.t=b.textContent;b.textContent='Confirmer ?';t=setTimeout(()=>{t=0;b.textContent=b.dataset.t},3000)}}
+function twice(b,fn){let t=0,t0=0;const off=()=>{clearTimeout(t);t=0;b.textContent=b.dataset.t;b.style.background=b.style.color='';document.removeEventListener('pointerdown',out,true)},out=e=>{if(!b.contains(e.target))off()};
+ b.onclick=()=>{if(t){if(Date.now()-t0<400)return;/* un double-clic ne supprime pas */off();fn();return}
+  b.dataset.t=b.textContent;b.textContent='Confirmer ?';b.style.background='#c62828';b.style.color='#fff';t0=Date.now();t=setTimeout(off,15000);document.addEventListener('pointerdown',out,true)}}
 const num=(i,lo,hi,fn)=>$(i).onchange=()=>{const x=parseFloat(String($(i).value).replace(',','.'));if(x>=lo&&x<=hi)fn(x);save();fill()};
 const redo=raz=>{lock=0;if(S.mode==='sim'){const k=raz===true?{}:{g:J.g,cu:J.cu,hl:J.hl,noct:J.noct};J={...simJob(),...k};simStart(S.tool==='semis'?2:0)}else{work=false;alOff();regrid()}};
 $('tool').onchange=()=>{const c=cov();if(c.length&&c[c.length-1])c.push(null);S.tool=$('tool').value;redo();save();fill()};
