@@ -116,7 +116,7 @@ p{margin:0;font-size:15px}.row{display:grid;grid-template-columns:repeat(2,minma
 <section><h2>Historique</h2><label class="w">Parcelle<select id="jf2"></select></label><div id="jl"></div></section>
 <section><h2>Sauvegarde</h2><p>Tout est gardé sur cet appareil seulement. Fais une sauvegarde régulière et range-la ailleurs, par exemple sur Google Drive.</p>
 <div class="row"><button type="button" id="jsv">Sauvegarder</button><button type="button" id="jcsv">Tableau (CSV)</button></div>
-<label class="w">Restaurer une sauvegarde<input id="jrs" type="file"></label></section>
+<label class="w">Restaurer une sauvegarde ou charger les contours<input id="jrs" type="file"></label></section>
 <button id="jok" value="ok">Fermer</button></form></dialog>
 <script>
 {
@@ -567,8 +567,14 @@ const redo=raz=>{lock=0;if(S.mode==='sim'){const k=raz===true?{}:{g:J.g,cu:J.cu,
 $('tool').onchange=()=>{const c=cov();if(c.length&&c[c.length-1])c.push(null);S.tool=$('tool').value;redo();save();fill()};
 num('wid',1,50,x=>{S.w[S.tool]=x;redo()});num('rear',0,15,x=>S.rear=x);num('jf',1,50,x=>S.jf=Math.round(x));num('je',1,50,x=>S.je=Math.round(x));num('ant',0,4,x=>S.ant=x);num('hn',1,12,x=>{S.ht[S.tool]=Math.round(x);S.fa=Math.round(x)*W();if(J.hl)J.hl.d=S.fa;lock=0});$('hf').onchange=()=>{S.hf=$('hf').value;if(S.mode==='sim'&&GT()==='hl')simGo(0);save();fill()};num('fa',1,60,x=>{S.fa=x;if(J.hl)J.hl.d=x;lock=0;if(S.mode==='sim'&&J.hl)simGo(0)});$('foa').onchange=()=>{S.fo=$('foa').value==='oui';if(S.fo){J.noct=null;if(S.mode==='sim')redo()}save();fill()};$('alv').onchange=()=>{S.alv=$('alv').value==='oui';alOff();save()};$('bs').onchange=()=>{S.bs=+$('bs').value;save()};num('led',1,100,x=>S.led=x);
 $('side').onchange=()=>{S.side=+$('side').value;redo();save()};$('sp').onchange=()=>{S.sp=+$('sp').value;save()};
+/* contours d'un fichier : contours de parcelles, ou sauvegarde de l'appli */
+const plotsOf=t=>{let o;try{o=JSON.parse(t)}catch{throw Error('json')}
+ if(o&&o.app==='guidage'){const l=o.s&&Array.isArray(o.s.ilots)?o.s.ilots:[];if(!l.length)throw Error('vide');return l}
+ let l;try{l=readPlots(t)}catch(x){throw x.message==='coord'?x:Error('autre')}if(!l.length)throw Error('autre');return l};
+const setPlots=t=>{const n=plotsOf(t),r=S.ilots.filter(p=>p.r),k=new Set(r.map(p=>p.n));S.ilots=n.filter(p=>!k.has(p.n)).concat(r);S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}save();fill()};
+const why=(x,f)=>({coord:"n'est pas en latitude et longitude",json:"n'est pas un fichier JSON complet",vide:'est une sauvegarde sans contours de parcelles',autre:'ne contient pas de contours de parcelles'}[x.message]||"n'a pas pu être lu").replace(/^/,`« ${f.name} » `)+' : contours non chargés.';
 $('if').onchange=async()=>{const f=$('if').files[0];if(!f)return;let e='';
- try{{const n=readPlots(await f.text()),r=S.ilots.filter(p=>p.r),k=new Set(r.map(p=>p.n));S.ilots=n.filter(p=>!k.has(p.n)).concat(r)}S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}save();$('if').value='';fill();$('im').textContent='✓ '+$('im').textContent;$('im').scrollIntoView({block:'center'});return}catch(x){e=x.message==='coord'?"Ce fichier n'est pas en latitude et longitude : contours non chargés.":'Fichier illisible : contours non chargés.'}
+ try{{const n=plotsOf(await f.text()),r=S.ilots.filter(p=>p.r),k=new Set(r.map(p=>p.n));S.ilots=n.filter(p=>!k.has(p.n)).concat(r)}S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}save();$('if').value='';fill();$('im').textContent='✓ '+$('im').textContent;$('im').scrollIntoView({block:'center'});return}catch(x){e=why(x,f)}
  $('if').value='';fill();if(e)$('im').textContent=e};
 twice($('ix'),()=>{S.ilots=[];S.simP='';if(S.mode==='sim'){S.zoom=1;redo(true)}save();fill()});
 $('spar').onchange=()=>{S.simP=$('spar').value;redo(true);save()};
@@ -663,11 +669,12 @@ $('jcsv').onclick=()=>{const q=x=>'"'+String(x).replace(/"/g,'""')+'"',hm=d=>new
  const l=H.filter(h=>!$('jf2').value||h.n===$('jf2').value);if(!l.length){$('jm').textContent='Aucun chantier à exporter.';return}
  give(`chantiers-${stamp()}.csv`,'\ufeff'+[['Date','Début','Parcelle','Chantier','Largeur (m)','Surface travaillée (ha)','Surface doublée (%)','Temps de travail (min)','Produit','Dose','Observations','Essai simulateur'],...l.map(h=>[day(h.d),hm(h.d),h.n,T[h.t]||h.t,fr(h.w,2),fr(h.ha,2),fr(h.db,1),Math.round(h.sec/60),h.prod,h.dose,h.note,h.sim?'oui':'non'])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8')};
 $('jsv').onclick=async()=>{try{save();const h=await tx('readonly',a=>a.getAll()),c=await tx('readonly',(a,b)=>b.getAll());give(`guidage-sauvegarde-${stamp()}.json`,JSON.stringify({app:'guidage',v:1,s:{...S,job:S.mode==='gps'?J:S.job},h,c}),'application/json');$('jm').textContent=`Sauvegarde créée : ${h.length} chantiers.`}catch{$('jm').textContent='Sauvegarde impossible.'}};
-$('jrs').onchange=async()=>{const x=$('jrs').files[0];if(!x)return;$('jrs').value='';let o;try{o=JSON.parse(await x.text());if(o.app!=='guidage'||!Array.isArray(o.h)||!Array.isArray(o.c)||!o.s)throw 0}catch{$('jm').textContent="Ce fichier n'est pas une sauvegarde de l'appli.";return}
+$('jrs').onchange=async()=>{await restore();$('jm').scrollIntoView({block:'center'})};
+const restore=async()=>{const x=$('jrs').files[0];if(!x)return;$('jrs').value='';let o;try{const t=await x.text();o=JSON.parse(t);if(o.type==='FeatureCollection'){try{setPlots(t);$('jm').textContent=`✓ ${S.ilots.length} contours de parcelles chargés.`}catch(z){$('jm').textContent=why(z,x)}return}if(o.app!=='guidage'||!Array.isArray(o.h)||!Array.isArray(o.c)||!o.s)throw 0}catch{$('jm').textContent="Ce fichier n'est pas une sauvegarde de l'appli.";return}
  try{const old=new Set(H.map(h=>h.id)),add=o.h.filter(h=>!old.has(h.id)),ids=new Set(add.map(h=>h.id));await tx('readwrite',(a,b)=>{add.forEach(h=>a.put(h));o.c.filter(g=>ids.has(g.id)).forEach(g=>b.put(g))});
-  const names=new Set(S.par.map(p=>p.n));S.par=S.par.concat((o.s.par||[]).filter(p=>!names.has(p.n)));if(!S.ilots.length&&Array.isArray(o.s.ilots))S.ilots=o.s.ilots;
+  const names=new Set(S.par.map(p=>p.n));S.par=S.par.concat((o.s.par||[]).filter(p=>!names.has(p.n)));let nc=0;if(!S.ilots.length&&Array.isArray(o.s.ilots)&&o.s.ilots.length){S.ilots=o.s.ilots;nc=S.ilots.length;S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}}
   const live=S.mode==='gps'?J:S.job;if(o.s.job&&!live.ab&&!Object.values(live.cov||{}).some(c=>c.length)){S.job={...newJob(),...o.s.job};if(S.mode==='gps'){J=S.job;pos=null;fixT=0;onFix.r=null;cam=null;regrid()}}
-  save();fill();await loadH();fillJ();$('jm').textContent=`✓ Restauré : ${add.length} chantiers ajoutés. Rien n'a été remplacé sur cet appareil.`}catch{$('jm').textContent='Restauration impossible.'}};
+  save();fill();await loadH();fillJ();$('jm').textContent=`✓ Restauré : ${add.length} chantiers ajoutés${nc?`, ${nc} contours chargés`:''}. Rien n'a été remplacé sur cet appareil.`}catch{$('jm').textContent='Restauration impossible.'}};
 
 /* ---- appli installée, hors ligne ---- */
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});
