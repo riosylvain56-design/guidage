@@ -21,6 +21,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 h1,h2,b.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pm{display:block;width:100%;max-width:440px;margin:8px 0;-webkit-tap-highlight-color:transparent;background:var(--soil);border-radius:8px;touch-action:manipulation;cursor:pointer}.pm path{fill:var(--bg);fill-opacity:.55;stroke:var(--ink);stroke-width:1.5}.pm path.f{fill:var(--done);fill-opacity:.8}.pm path.on{fill:#ffd400;fill-opacity:1;stroke-width:4}.pm path:focus{outline:none}.pm path:focus-visible{outline:none;stroke:var(--hot);stroke-width:5}.pm text{font:700 13px Barlow,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink);stroke:var(--bg);stroke-width:3px;paint-order:stroke;pointer-events:none}.pm path.on+text{fill:#21170f;stroke:#ffd400}#cpmi{font-weight:600}#cpmk{width:100%;margin-bottom:8px}
 </style></head><body>
 <style>
 #bar{background:#0f0d0b;color:#fff;padding:8px 12px 6px;text-align:center}
@@ -93,7 +94,7 @@ p{margin:0;font-size:15px}.row{display:grid;grid-template-columns:repeat(2,minma
 <section><h2>Jalonnage</h2><label>Premier passage jalonné<input id="jf" type="number" inputmode="numeric" min="1" max="50"></label><label>Puis tous les … passages<input id="je" type="number" inputmode="numeric" min="1" max="50"></label><p id="jchk"></p></section>
 <section><h2>Application</h2><p id="app"></p><div class="row"><button type="button" id="fs1">Plein écran</button><button type="button" id="inst" hidden>Installer</button></div></section>
 <section><h2>Affichage</h2><label>Un voyant = (cm)<input id="led" type="number" inputmode="numeric" min="1" max="100"></label><label>Anticipation des voyants (s)<input id="ant" type="number" inputmode="decimal" min="0" max="4" step="0.5"></label><label>Vitesse du simulateur<select id="sp"><option value="1">normale</option><option value="4">× 4</option><option value="10">× 10</option></select></label></section>
-<section><h2>Mes parcelles PAC</h2><p id="im" role="status"></p><label class="w">Fichier des contours (.geojson)<input id="if" type="file"></label><label class="w" id="spl">Parcelle affichée dans le simulateur<select id="spar"></select></label><button type="button" id="ix">Retirer les contours</button></section>
+<section><h2>Mes parcelles PAC</h2><p id="im" role="status"></p><label class="w">Fichier des contours (.geojson)<input id="if" type="file"></label><label class="w" id="spl">Parcelle affichée dans le simulateur<select id="spar"></select></label><svg id="cpmr" class="pm" role="group" aria-label="Carte des parcelles"></svg><button type="button" id="ix">Retirer les contours</button></section>
 <button id="ok" value="ok">Fermer</button></form></dialog>
 <dialog id="dl" aria-labelledby="dlt"><form method="dialog">
 <section><h1 id="dlt" style="font-size:32px">Ligne de guidage</h1><p id="gm" role="status"></p>
@@ -107,6 +108,7 @@ p{margin:0;font-size:15px}.row{display:grid;grid-template-columns:repeat(2,minma
 <button id="glok" value="ok">Fermer</button></form></dialog>
 <dialog id="dj" aria-labelledby="djt"><form method="dialog">
 <section><h1 id="djt" style="font-size:32px">Chantier en cours</h1><p id="jnow"></p>
+<div id="cpmc" hidden><p>Touche une parcelle pour la choisir ou voir ses chantiers.</p><svg id="cpms" class="pm" role="group" aria-label="Carte des parcelles"></svg><p id="cpmi" role="status"></p><button type="button" id="cpmk" hidden></button></div>
 <label class="w">Parcelle<input id="jn" list="jnl" autocomplete="off"></label><datalist id="jnl"></datalist>
 <label class="w">Produit ou semence<input id="jp" list="jpl" autocomplete="off"></label><datalist id="jpl"></datalist>
 <label class="w">Dose, avec l'unité<input id="jd" autocomplete="off" placeholder="ex. 150 kg/ha"></label>
@@ -555,7 +557,7 @@ function fill(){for(const[i,x]of[['tool',S.tool],['wid',W()],['side',S.side],['r
  $('mSim').setAttribute('aria-pressed',S.mode==='sim');$('mGps').setAttribute('aria-pressed',S.mode==='gps');
  for(const[i,m]of[['mSim','sim'],['mGps','gps']])$(i).style.cssText=S.mode===m?'background:var(--done);color:#fff':'';
  $('im').textContent=S.ilots.length?`${S.ilots.length} contours chargés, précis à 1 ou 2 m. Ferme les réglages pour les voir (boutons + et − pour zoomer).`:'Aucun contour chargé.';$('ix').hidden=!S.ilots.length;$('spl').hidden=!S.ilots.length||S.mode!=='sim';
- $('spar').replaceChildren(new Option('Terrain de test',''),...S.ilots.map(p=>new Option(p.n+(p.s?' · '+fr(p.s,2)+' ha':''),p.n)));$('spar').value=S.simP;{const d=hlDef(),n=Math.max(1,Math.round(d/W())),r=d/W();$('fh').textContent=(S.ilots.length?'Dans une parcelle connue, elle se met en place sans faire le tour. Un contour PAC est précis à 1 ou 2 m : garde l’œil sur le bord.':'Importe d’abord tes contours de parcelles.')+(Math.abs(r-Math.round(r))>.01?` Attention : ${fr(d,1)} m ne fait pas un nombre entier de passages de ${fr(W(),1)} m.`:` Soit ${n} tour${n>1?'s':''} de ${fr(W(),W()%1?1:0)} m.`)+(S.tool==='semis'?d>=(S.jf-.01)*S.w.semis?` Jalon à ${fr((S.jf-.5)*S.w.semis,1)} m du bord.`:' Trop étroite pour porter un jalon.':'')}
+ $('spar').replaceChildren(new Option('Terrain de test',''),...S.ilots.map(p=>new Option(p.n+(p.s?' · '+fr(p.s,2)+' ha':''),p.n)));$('spar').value=S.simP;$('cpmr').style.display=S.ilots.length&&S.mode==='sim'?'':'none';if(S.ilots.length&&S.mode==='sim')plotMap($('cpmr'),S.simP,n=>{S.simP=n;redo(true);save();fill()});{const d=hlDef(),n=Math.max(1,Math.round(d/W())),r=d/W();$('fh').textContent=(S.ilots.length?'Dans une parcelle connue, elle se met en place sans faire le tour. Un contour PAC est précis à 1 ou 2 m : garde l’œil sur le bord.':'Importe d’abord tes contours de parcelles.')+(Math.abs(r-Math.round(r))>.01?` Attention : ${fr(d,1)} m ne fait pas un nombre entier de passages de ${fr(W(),1)} m.`:` Soit ${n} tour${n>1?'s':''} de ${fr(W(),W()%1?1:0)} m.`)+(S.tool==='semis'?d>=(S.jf-.01)*S.w.semis?` Jalon à ${fr((S.jf-.5)*S.w.semis,1)} m du bord.`:' Trop étroite pour porter un jalon.':'')}
  $('par').hidden=S.mode!=='gps';
  const l=$('pl');l.textContent='';S.par.forEach((p,i)=>{const d=document.createElement('div'),n=document.createElement('span'),a=document.createElement('button'),b=document.createElement('button');n.textContent=p.n;a.textContent='Ouvrir';b.textContent='Supprimer';b.style.padding='0 4px';a.type=b.type='button';
   a.onclick=async()=>{if(!await archiveAll())return;J=S.job={...newJob(),o:p.o,ab:p.ab,shift:p.shift||0,g:p.g||'ab',cu:p.cu||null,hl:p.hl||null};S.side=p.side;pos=null;cam=null;fixT=0;onFix.r=null;work=false;alOff();regrid();save();fill();$('dl').close()};twice(b,()=>{S.par.splice(i,1);save();fill()});d.append(n,a,b);l.append(d)})}
@@ -577,7 +579,7 @@ $('if').onchange=async()=>{const f=$('if').files[0];if(!f)return;let e='';
  try{{const n=plotsOf(await f.text()),r=S.ilots.filter(p=>p.r),k=new Set(r.map(p=>p.n));S.ilots=n.filter(p=>!k.has(p.n)).concat(r)}S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}save();$('if').value='';fill();$('im').textContent='✓ '+$('im').textContent;$('im').scrollIntoView({block:'center'});return}catch(x){e=why(x,f)}
  $('if').value='';fill();if(e)$('im').textContent=e};
 twice($('ix'),()=>{S.ilots=[];S.simP='';if(S.mode==='sim'){S.zoom=1;redo(true)}save();fill()});
-$('spar').onchange=()=>{S.simP=$('spar').value;redo(true);save()};
+$('spar').onchange=()=>{S.simP=$('spar').value;redo(true);save();fill()};
 $('set').onclick=()=>{fill();$('dlg').showModal()};$('mSim').onclick=()=>setMode('sim');$('mGps').onclick=()=>setMode('gps');
 /* test du GPS : une minute sur un repère, on s'éloigne, on revient. L'écart au retour dit ce que vaut vraiment la position. */
 {const T={w:null,st:0,p:[],m:null,a:null,t0:0,tk:null},med=a=>[...a].sort((x,y)=>x-y)[a.length>>1],msg=t=>$('gtm').textContent=t,btn=t=>$('gt').textContent=t;
@@ -648,21 +650,42 @@ async function resume(h){if(h.sim){if(S.mode!=='sim')setMode('sim')}else{if(S.mo
  else{J=S.job={...newJob(),o:g.o,ab:g.ab,g:g.g||'ab',cu:g.cu||null,hl:g.hl||null};pos=null;fixT=0;onFix.r=null}
  J.shift=g.shift;J.cov={[h.t]:g.c.concat(null)};J.m=m;if(h.sim)simStep(.01);regrid();save();fill();$('dj').close()}
 const dur=s=>{const m=Math.round(s/60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')},day=d=>new Date(d).toLocaleDateString('fr-FR');
-function listH(){const s=$('jf2'),k=s.value;s.replaceChildren(new Option('Toutes',''),...[...new Set(H.map(h=>h.n))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).map(n=>new Option(n,n)));s.value=[...s.options].some(o=>o.value===k)?k:'';
+function listH(){const s=$('jf2'),k=s.value;s.replaceChildren(new Option('Toutes',''),...[...new Set([...H.map(h=>h.n),...(MP.n?[MP.n]:[])])].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).map(n=>new Option(n,n)));s.value=[...s.options].some(o=>o.value===k)?k:'';
  $('jpl').replaceChildren(...[...new Set(H.map(h=>h.prod).filter(Boolean))].map(n=>new Option(n)));
  const l=H.filter(h=>!s.value||h.n===s.value);$('jl').textContent=l.length?'':'Aucun chantier enregistré.';
  for(const h of l){const d=document.createElement('div'),t=document.createElement('b'),p=document.createElement('p'),r=document.createElement('div'),a=document.createElement('button'),b=document.createElement('button');
   t.textContent=`${day(h.d)} · ${T[h.t]||h.t} · ${h.n}`;p.textContent=[fr(h.ha,2)+' ha',dur(h.sec),fr(h.db)+' % doublé',h.prod,h.dose,h.note,h.sim?'essai simulateur':''].filter(Boolean).join(' · ');
-  r.className='row';a.type=b.type='button';a.textContent='Reprendre';b.textContent='Supprimer';a.onclick=()=>resume(h).catch(()=>$('jm').textContent='Reprise impossible.');twice(b,async()=>{await tx('readwrite',(x,y)=>{x.delete(h.id);y.delete(h.id)});await loadH();listH()});r.append(a,b);d.append(t,p,r);$('jl').append(d)}}
+  r.className='row';a.type=b.type='button';a.textContent='Reprendre';b.textContent='Supprimer';a.onclick=()=>resume(h).catch(()=>$('jm').textContent='Reprise impossible.');twice(b,async()=>{await tx('readwrite',(x,y)=>{x.delete(h.id);y.delete(h.id)});await loadH();drawMap();listH()});r.append(a,b);d.append(t,p,r);$('jl').append(d)}}
+/* carte des parcelles : les grands vides entre les îlots sont resserrés pour que chaque parcelle reste facile à toucher */
+const MP={n:''};
+function squeeze(l,a){const g=80,v=l.map(p=>[Math.min(...p.c.map(q=>q[a])),Math.max(...p.c.map(q=>q[a]))]).sort((x,y)=>x[0]-y[0]);let e=v[0][0],cut=0;const k=[];
+ for(const[lo,hi]of v){if(lo-e>g){cut+=lo-e-g;k.push([lo,cut])}e=Math.max(e,hi)}return x=>{let c=0;for(const[lo,s]of k)if(x>=lo)c=s;return x-c}}
+function plotMap(s,sel,cb){
+ const o=S.ilots[0].c[0],k=M*Math.cos(o[1]*Math.PI/180),l=S.ilots.map(p=>({n:p.n,s:p.s,c:p.c.map(q=>[(q[0]-o[0])*k,-(q[1]-o[1])*M])})),fx=squeeze(l,0),fy=squeeze(l,1);
+ for(const p of l)p.c=p.c.map(q=>[fx(q[0]),fy(q[1])]);
+ const X=l.flatMap(p=>p.c.map(q=>q[0])),Y=l.flatMap(p=>p.c.map(q=>q[1])),x0=Math.min(...X),y0=Math.min(...Y),w=Math.max(...X)-x0,h=Math.max(...Y)-y0,B=380,z=(B-16)/w,H0=h*z+16;
+ const NS='http://www.w3.org/2000/svg',el=(t,a)=>{const e=document.createElementNS(NS,t);for(const i in a)e.setAttribute(i,a[i]);return e},keep=s.contains(document.activeElement);s.setAttribute('viewBox',`0 0 ${B} ${H0.toFixed(1)}`);s.replaceChildren();
+ s.l=l;s.cb=cb;for(const p of l){p.c=p.c.map(q=>[(q[0]-x0)*z+8,(q[1]-y0)*z+8]);const done=H.some(h=>h.n===p.n),a=el('path',{d:'M'+p.c.map(q=>q.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z',class:(done?'f':'')+(p.n===sel?' on':''),tabindex:0,role:'button','aria-label':p.n,'aria-pressed':p.n===sel});
+  a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cb(p.n)}};s.append(a);if(keep&&p.n===sel)a.focus()}}
+function drawMap(){$('cpmc').hidden=!S.ilots.length;if(!S.ilots.length)return;plotMap($('cpms'),MP.n,pickPlot);
+ const p=S.ilots.find(p=>p.n===MP.n);$('cpmk').hidden=!p;if(!p){$('cpmi').textContent='';return}
+ const d=H.filter(h=>h.n===p.n).sort((a,b)=>b.d-a.d)[0];$('cpmi').textContent=`${p.n}${p.s?' · '+fr(p.s,2)+' ha':''} · ${d?'dernier chantier : '+(T[d.t]||d.t)+' le '+day(d.d):'aucun chantier enregistré'}`;
+ $('cpmk').textContent=S.mode==='sim'?'Ouvrir cette parcelle dans le simulateur':'Choisir pour le chantier en cours'}
+function pickPlot(n){MP.n=n;drawMap();listH();$('jf2').value=n;listH()}
+/* un doigt est large : on prend la parcelle touchée, sinon la plus proche à moins de 24 points */
+for(const s of[$('cpms'),$('cpmr')])s.onclick=e=>{const r=s.getBoundingClientRect(),z=s.viewBox.baseVal.width/r.width,q=[(e.clientX-r.left)*z,(e.clientY-r.top)*z];let b=24*z,n='';
+ for(const p of s.l||[]){if(inside(q,p.c)){n=p.n;break}for(let i=0;i<p.c.length;i++){const a=p.c[i],c=p.c[(i+1)%p.c.length],dx=c[0]-a[0],dy=c[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(a[0]+t*dx-q[0],a[1]+t*dy-q[1]);if(d<b){b=d;n=p.n}}}
+ if(n)s.cb(n)};
+$('cpmk').onclick=()=>{if(S.mode==='sim'){S.simP=MP.n;redo(true);save();fill();$('dj').close()}else{$('jn').value=MP.n;keepJ();$('jm').textContent='';$('cpmi').textContent=`✓ ${MP.n} : parcelle du chantier en cours`}};
 function fillJ(){const m=(J.m||{})[S.tool]||{},q=here();$('jn').value=m.n||(q?q.n:'');$('jp').value=m.prod||'';$('jd').value=m.dose||'';$('jo').value=m.note||'';
  $('jnow').textContent=`${T[S.tool]} en ${fr(W(),W()%1?2:0)} m · ${fr(grid.size*C*C/1e4,2)} ha · ${dur(m.sec||0)} de travail${S.mode==='sim'?' · essai simulateur':''}`;
- $('jnl').replaceChildren(...S.ilots.map(p=>new Option(p.n)));listH()}
+ $('jnl').replaceChildren(...S.ilots.map(p=>new Option(p.n)));MP.n=S.mode==='sim'&&S.simP||$('jn').value;if(!S.ilots.some(p=>p.n===MP.n))MP.n='';drawMap();listH()}
 const keepJ=()=>{const m=meta();m.n=$('jn').value.trim();m.prod=$('jp').value.trim();m.dose=$('jd').value.trim();m.note=$('jo').value.trim();save()};
 for(const i of['jn','jp','jd','jo'])$(i).onchange=keepJ;
 $('jb').onclick=async()=>{$('jm').textContent='';try{await loadH()}catch{$('jm').textContent="Ce navigateur bloque l'enregistrement : l'historique ne marchera pas."}fillJ();$('dj').showModal()};
 $('jend').onclick=async()=>{keepJ();work=false;alOff();try{const h=await archive(S.tool);if(!h){$('jm').textContent="Rien à enregistrer : la surface travaillée est presque nulle.";return}
   if(S.mode==='sim')simStart(0);fillJ();$('jm').textContent=`✓ Enregistré : ${fr(h.ha,2)} ha, ${h.n}.`;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch{$('jm').textContent="Enregistrement impossible : le chantier reste en cours, rien n'est perdu."}};
-$('jf2').onchange=listH;
+$('jf2').onchange=()=>{const v=$('jf2').value;MP.n=S.ilots.some(p=>p.n===v)?v:'';drawMap();listH()};
 function give(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2e4)}
 const stamp=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 $('jcsv').onclick=()=>{const q=x=>'"'+String(x).replace(/"/g,'""')+'"',hm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -670,7 +693,7 @@ $('jcsv').onclick=()=>{const q=x=>'"'+String(x).replace(/"/g,'""')+'"',hm=d=>new
  give(`chantiers-${stamp()}.csv`,'\ufeff'+[['Date','Début','Parcelle','Chantier','Largeur (m)','Surface travaillée (ha)','Surface doublée (%)','Temps de travail (min)','Produit','Dose','Observations','Essai simulateur'],...l.map(h=>[day(h.d),hm(h.d),h.n,T[h.t]||h.t,fr(h.w,2),fr(h.ha,2),fr(h.db,1),Math.round(h.sec/60),h.prod,h.dose,h.note,h.sim?'oui':'non'])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8')};
 $('jsv').onclick=async()=>{try{save();const h=await tx('readonly',a=>a.getAll()),c=await tx('readonly',(a,b)=>b.getAll());give(`guidage-sauvegarde-${stamp()}.json`,JSON.stringify({app:'guidage',v:1,s:{...S,job:S.mode==='gps'?J:S.job},h,c}),'application/json');$('jm').textContent=`Sauvegarde créée : ${h.length} chantiers.`}catch{$('jm').textContent='Sauvegarde impossible.'}};
 $('jrs').onchange=async()=>{await restore();$('jm').scrollIntoView({block:'center'})};
-const restore=async()=>{const x=$('jrs').files[0];if(!x)return;$('jrs').value='';let o;try{const t=await x.text();o=JSON.parse(t);if(o.type==='FeatureCollection'){try{setPlots(t);$('jm').textContent=`✓ ${S.ilots.length} contours de parcelles chargés.`}catch(z){$('jm').textContent=why(z,x)}return}if(o.app!=='guidage'||!Array.isArray(o.h)||!Array.isArray(o.c)||!o.s)throw 0}catch{$('jm').textContent="Ce fichier n'est pas une sauvegarde de l'appli.";return}
+const restore=async()=>{const x=$('jrs').files[0];if(!x)return;$('jrs').value='';let o;try{const t=await x.text();o=JSON.parse(t);if(o.type==='FeatureCollection'){try{setPlots(t);fillJ();$('jm').textContent=`✓ ${S.ilots.length} contours de parcelles chargés.`}catch(z){$('jm').textContent=why(z,x)}return}if(o.app!=='guidage'||!Array.isArray(o.h)||!Array.isArray(o.c)||!o.s)throw 0}catch{$('jm').textContent="Ce fichier n'est pas une sauvegarde de l'appli.";return}
  try{const old=new Set(H.map(h=>h.id)),add=o.h.filter(h=>!old.has(h.id)),ids=new Set(add.map(h=>h.id));await tx('readwrite',(a,b)=>{add.forEach(h=>a.put(h));o.c.filter(g=>ids.has(g.id)).forEach(g=>b.put(g))});
   const names=new Set(S.par.map(p=>p.n));S.par=S.par.concat((o.s.par||[]).filter(p=>!names.has(p.n)));let nc=0;if(!S.ilots.length&&Array.isArray(o.s.ilots)&&o.s.ilots.length){S.ilots=o.s.ilots;nc=S.ilots.length;S.simP=S.ilots[0].n;if(S.mode==='sim'){S.zoom=.2;redo(true)}}
   const live=S.mode==='gps'?J:S.job;if(o.s.job&&!live.ab&&!Object.values(live.cov||{}).some(c=>c.length)){S.job={...newJob(),...o.s.job};if(S.mode==='gps'){J=S.job;pos=null;fixT=0;onFix.r=null;cam=null;regrid()}}
